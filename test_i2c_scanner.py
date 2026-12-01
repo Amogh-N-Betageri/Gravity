@@ -1,4 +1,4 @@
-"""Standalone I2C bus & TCA9548A multiplexer scanner (0x40 PCA9685, 0x70/0x71 mux, INA219)."""
+"""Standalone I2C1 bus scanner (0x40 PCA9685; direct INA219 at 0x41/0x44/0x45/0x48/0x49)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from hardware_interface import create_backend
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Scan I2C bus and TCA9548A channels")
+    parser = argparse.ArgumentParser(description="Scan direct I2C1 bus devices")
     parser.add_argument("--hw", action="store_true", help="Probe physical /dev/i2c-1 on Raspberry Pi 5")
     args = parser.parse_args()
 

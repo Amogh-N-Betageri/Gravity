@@ -61,7 +61,6 @@ class CycleRecord:
     peak_servo_current_a: float
     peak_magnet_current_a: float
     max_twin_residual_mm: float
-    j2_hover_current_a: float = 0.0
     samples: List[Dict] = field(default_factory=list)
 
 
@@ -385,7 +384,6 @@ class GravityArmController:
                 rate_hz=self.cfg.task.control_rate_hz,
                 profile=self.cfg.task.profile_type,
                 max_speed_deg_s=self.cfg.electronics.servo_max_speed_deg_s,
-                max_accel_deg_s2=[self.cfg.task.j1_max_accel_deg_s2, None, None, None],
                 cfg=self.cfg,
             )
         self._execute_waypoints(waypoints, ArmState.MANUAL)
@@ -403,7 +401,6 @@ class GravityArmController:
             rate_hz=self.cfg.task.control_rate_hz,
             profile=self.cfg.task.profile_type,
             max_speed_deg_s=self.cfg.electronics.servo_max_speed_deg_s,
-            max_accel_deg_s2=[self.cfg.task.j1_max_accel_deg_s2, None, None, None],
             cfg=self.cfg,
         )
         ok = self._execute_waypoints(waypoints, ArmState.RETURN_HOME)
@@ -504,7 +501,6 @@ class GravityArmController:
             rate_hz=self.cfg.task.control_rate_hz,
             profile=self.cfg.task.profile_type,
             max_speed_deg_s=self.cfg.electronics.servo_max_speed_deg_s,
-            max_accel_deg_s2=[self.cfg.task.j1_max_accel_deg_s2, None, None, None],
             cfg=self.cfg,
         )
         return self._execute_waypoints(wps, state_tag)
@@ -528,7 +524,6 @@ class GravityArmController:
         peak_servo_i = 0.0
         peak_mag_i = 0.0
         max_res_mm = 0.0
-        j2_hover_i = 0.0
 
         def sample_now() -> SensorTelemetry:
             nonlocal peak_servo_i, peak_mag_i, max_res_mm
@@ -587,10 +582,7 @@ class GravityArmController:
                 self.status_message = f"Cycle {cycle_idx}: approaching pick (attempt {attempt})"
             if not self._move_ik_phase(above_pick, task.move_duration_s * 0.65, ArmState.APPROACH_PICK):
                 return False
-            if task.settling_dwell_s > 0.0 and not self._interruptible_sleep(task.settling_dwell_s):
-                return False
-            tel_approach = sample_now()
-            j2_approach_i = tel_approach.servo_currents_a[1] if len(tel_approach.servo_currents_a) > 1 else 0.0
+            sample_now()
 
             if not self._move_ik_phase(pick_xyz, task.move_duration_s * 0.65, ArmState.DESCEND_PICK):
                 return False
@@ -619,21 +611,16 @@ class GravityArmController:
             if not self._move_ik_phase(lift_target, task.move_duration_s * 0.75, ArmState.LIFT_AND_VERIFY):
                 self.set_magnet(False)
                 return False
-            if not self._interruptible_sleep(max(0.08, task.settling_dwell_s)):
+            if not self._interruptible_sleep(0.08):
                 self.set_magnet(False)
                 return False
             tel_lifted = sample_now()
-            j2_hover_i = tel_lifted.servo_currents_a[1] if len(tel_lifted.servo_currents_a) > 1 else 0.0
 
             # Physical attachment check:
             # 1) Coil energized (INA219 >= min current)
             # 2) Pick-plate LJ12A3 must now be OFF (if still ON after >= 50 mm lift, part stayed on plate!)
-            # 3) Optional J2 hover-current delta check (FR3 secondary load confirmation for heavy parts)
             part_left_plate = not tel_lifted.pick_sensor_detected
-            load_ok = True
-            if task.use_j2_load_verify:
-                load_ok = (j2_hover_i - j2_approach_i) >= task.j2_grip_delta_current_a
-            attached_ok = coil_ok and part_left_plate and load_ok
+            attached_ok = coil_ok and part_left_plate
             if self.simulate and isinstance(self.backend, SimulatedHardwareBackend):
                 attached_ok = attached_ok and tel_lifted.object_attached
 
@@ -670,19 +657,15 @@ class GravityArmController:
                     peak_servo_current_a=round(peak_servo_i, 3),
                     peak_magnet_current_a=round(peak_mag_i, 3),
                     max_twin_residual_mm=round(max_res_mm, 2),
-                    j2_hover_current_a=round(j2_hover_i, 3),
                     samples=samples,
                 )
             )
             return False
 
-        # State 6: TRANSIT smoothly to above drop box + post-transit backlash settling dwell
+        # State 6: TRANSIT smoothly to above drop box
         with self._lock:
             self.status_message = f"Cycle {cycle_idx}: transiting to collection box"
         if not self._move_ik_phase(above_place, task.transit_duration_s, ArmState.TRANSIT):
-            self.set_magnet(False)
-            return False
-        if task.settling_dwell_s > 0.0 and not self._interruptible_sleep(task.settling_dwell_s):
             self.set_magnet(False)
             return False
         sample_now()
@@ -745,7 +728,6 @@ class GravityArmController:
             peak_servo_current_a=round(peak_servo_i, 3),
             peak_magnet_current_a=round(peak_mag_i, 3),
             max_twin_residual_mm=round(max_res_mm, 2),
-            j2_hover_current_a=round(j2_hover_i, 3),
             samples=samples,
         )
         self._record_cycle(rec)
@@ -768,7 +750,6 @@ class GravityArmController:
             "place_z_mm": rec.place_xyz_mm[2],
             "peak_servo_current_a": rec.peak_servo_current_a,
             "peak_magnet_current_a": rec.peak_magnet_current_a,
-            "j2_hover_current_a": rec.j2_hover_current_a,
             "max_twin_residual_mm": rec.max_twin_residual_mm,
         })
 

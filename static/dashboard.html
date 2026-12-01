@@ -227,7 +227,7 @@
     <div class="logo">G</div>
     <div>
       <h1>GRAVITY · 4-DOF Robotic Arm 3D Digital Twin</h1>
-      <div class="sub">Team 10 · RPi 5 + PCA9685 + TCA9548A + INA219 + SER0066 + KK-P40/25 + URDF STL Twin</div>
+      <div class="sub">Team 10 · RPi 5 + PCA9685 + Direct I2C1 INA219 + SER0066 + KK-P40/25 + URDF STL Twin</div>
     </div>
   </div>
   <div class="top-actions">
@@ -1416,7 +1416,7 @@ function handleSimAction(action, payload) {
     if ('inject_pick_drop' in payload) s.pickDropFault = !!payload.inject_pick_drop;
     if ('inject_stall_joint' in payload) s.stallJ2 = payload.inject_stall_joint !== null;
   } else if (action === 'diag_i2c') {
-    document.getElementById('lbl-diag').textContent = 'Browser Sim virtual I2C: 0x40 (PCA9685), 0x70 (TCA9548A ch0-3 INA219@0x41 + ch4@0x40)';
+    document.getElementById('lbl-diag').textContent = 'Browser Sim virtual I2C1 (Direct, No Mux): 0x40 (PCA9685), 0x41/0x44/0x45/0x48 (INA219 J1-J4), 0x49 (INA219 Magnet)';
   } else if (action === 'diag_magnet') {
     s.magnetOn = true;
     setTimeout(() => { s.magnetOn = false; }, 450);

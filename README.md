@@ -47,9 +47,8 @@ Edit `config.py` (or save taught positions to `calibration.json` via the dashboa
 
 | Subsystem | Component | Interface / Address / BCM Pin |
 | :--- | :--- | :--- |
-| **PWM Servo Driver** | `PCA9685` (12-bit, 50 Hz) | I2C Bus 1 (`0x40`), Ch `0..3` → `J1..J4` (`SER0066`, `500–2500 µs` @ `7.4 V`) |
-| **I2C Multiplexer** | `TCA9548A` (1-to-8 × 2) | I2C Bus 1 (`0x70`, optional `0x71`) |
-| **Current Sensors** | `INA219` (`0.1 Ω` shunt) | Mux Ch `0..3` (`0x40` for `J1..J4`), Ch `4` (`0x41` for Electromagnet) |
+| **PWM Servo Driver** | `PCA9685` (12-bit, 50 Hz) | Direct I2C Bus 1 (`0x40`), Ch `0..3` → `J1..J4` (`SER0066`, `500–2500 µs` @ `7.4 V`) |
+| **Current Sensors** | `INA219` (`0.1 Ω` shunt, ×5) | Direct I2C Bus 1 (`0x41, 0x44, 0x45, 0x48` for `J1..J4`; `0x49` for Electromagnet — no mux) |
 | **Electromagnet** | `KK-P40/25` (`12 V, ~0.34 A`) + `1N5408` | 5 V Relay Trigger → `BCM GPIO 17` (`magnet_relay_pin`) |
 | **Pick Proximity** | `LJ12A3-4-Z/BX` (`12 V NPN NO`) via `PC817` | `BCM GPIO 27` (`pick_sensor_pin`, active low with pull-up) |
 | **Box Proximity (Opt.)** | `LJ12A3-4-Z/BX` via `PC817` | `BCM GPIO 22` (`place_sensor_pin`, set `has_place_sensor=True`) |
@@ -72,7 +71,7 @@ Matches `arm_params.m` / `robot_arm.urdf` / `gazebo_arm_app.py`:
 2. `kinematics.py` — 4-DOF analytical FK/IK, workspace/floor safety checks, `PCA9685` 12-bit pulse math, twin TCP residual error.
 3. `trajectory.py` — `50 Hz` quintic S-curve & cosine interpolation with speed clamping and wrist auto-leveling (`-90°`).
 4. `hardware_interface.py` — Raspberry Pi 5 I2C/GPIO backend (`lgpio`/`gpiozero`/`gpiod` + `smbus2`/ioctl) and Digital Twin simulator + optional Gazebo UDP mirror.
-5. `gravity_arm_controller.py` — 10-state pick-and-place FSM with `LJ12A3` attachment verification, `≤3` retries (`FR14`), overcurrent/E-stop protection (`FR15`), CSV logging (`FR24`), and cycle replay (`FR26`). See [`docs/CONTROL_ARCHITECTURE.md`](docs/CONTROL_ARCHITECTURE.md) for the FSM flowchart, `50 Hz` / `25 Hz` timing budget, and safety interlocks.
+5. `gravity_arm_controller.py` — 10-state pick-and-place FSM with `LJ12A3` attachment verification, `≤3` retries (`FR14`), overcurrent/E-stop protection (`FR15`), CSV logging (`FR24`), and cycle replay (`FR26`).
 6. `dashboard_server.py` + `docs/index.html` — CORS-enabled `20 Hz` SSE web server & GitHub Pages 3D URDF Digital Twin dashboard (loads `docs/model/robot_arm.urdf` and 5 STL meshes).
 7. `github_bridge.py` — GitOps relay polling `control/command.json` and pushing `telemetry/state.json` via the GitHub Contents API when college firewalls/NAT block direct tunnels.
 

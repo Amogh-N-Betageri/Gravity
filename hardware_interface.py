@@ -766,6 +766,13 @@ class SimulatedHardwareBackend(HardwareBackend):
             self._estop_tripped = False
 
     def scan_i2c(self) -> Dict[str, List[str]]:
+        if not self.cfg.electronics.use_i2c_mux:
+            elec = self.cfg.electronics
+            direct = [f"0x{elec.pca9685_address:02X} (PCA9685)"]
+            for jc in self.cfg.joints:
+                direct.append(f"0x{jc.ina219_address:02X} (INA219 {jc.name.upper()})")
+            direct.append(f"0x{elec.magnet_ina219_address:02X} (INA219 Magnet)")
+            return {"direct": direct}
         return {
             "direct": ["0x40 (PCA9685)", "0x70 (TCA9548A #1)", "0x71 (TCA9548A #2)"],
             "mux0x70_ch0": ["0x40 (INA219 J1)"],

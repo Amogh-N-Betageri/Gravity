@@ -1,7 +1,7 @@
 """GRAVITY 4-DOF Robotic Arm configuration and calibration persistence.
 
 Single source of truth matching Team 10's CAD model (SolidWorks / URDF),
-BOM Variant A (Raspberry Pi 5 + PCA9685 + TCA9548A + INA219 + SER0066 +
+BOM Variant A (Raspberry Pi 5 + PCA9685 + Direct I2C1 5x INA219 + SER0066 +
 KK-P40/25 electromagnet + LJ12A3-4-Z/BX via PC817), and System Composer
 parameters.
 """
@@ -69,13 +69,13 @@ class ElectronicsConfig:
     pwm_freq_hz: float = 50.0                   # 20 ms period
     pwm_counts: int = 4096
 
-    # TCA9548A 8-channel I2C multiplexers (primary 0x70, secondary 0x71 if >8 channels)
+    # Direct I2C1 addressing (no TCA9548A multiplexer used)
     tca9548a_addresses: Tuple[int, ...] = (0x70, 0x71)
-    use_i2c_mux: bool = True
+    use_i2c_mux: bool = False
 
-    # Electromagnet rail INA219 channel
-    magnet_ina219_address: int = 0x41
-    magnet_ina219_mux_channel: Optional[int] = 4
+    # Electromagnet rail INA219 (direct on I2C1 at 0x49)
+    magnet_ina219_address: int = 0x49
+    magnet_ina219_mux_channel: Optional[int] = None
 
     # Raspberry Pi 5 BCM GPIO pins (change to match your wiring header)
     magnet_relay_pin: int = 17                  # Output -> 5V relay module IN
@@ -121,14 +121,10 @@ class TaskStations:
     profile_type: str = "scurve"                # "scurve" (quintic) or "cosine"
     move_duration_s: float = 1.4
     transit_duration_s: float = 2.0
-    j1_max_accel_deg_s2: Optional[float] = 114.6  # 2.0 rad/s^2 cap keeps J1 inertial torque < base friction
-    settling_dwell_s: float = 0.25              # 250 ms post-transit dwell to damp backlash chatter
     magnet_engage_settle_s: float = 0.35        # Flux buildup settle
     magnet_release_settle_s: float = 0.30       # Flyback decay (< 50 ms) + drop settle
     max_pick_retries: int = 3                   # FR14: up to 3 retries then FAULT
     wait_part_poll_s: float = 0.10
-    j2_grip_delta_current_a: float = 0.14       # Calibrated 150 g hover-current delta threshold (FR3)
-    use_j2_load_verify: bool = False            # Enable after empirical calibration on heavy parts
     twin_residual_alarm_mm: float = 5.0         # FR25 / NFR9 threshold
     twin_angle_alarm_deg: float = 3.0
 
@@ -153,8 +149,8 @@ class GravityConfig:
             min_deg=-180.0,
             max_deg=180.0,
             home_deg=0.0,
-            ina219_mux_channel=0,
-            ina219_address=0x40,
+            ina219_mux_channel=None,
+            ina219_address=0x41,
         ),
         JointConfig(
             name="joint2",
@@ -163,8 +159,8 @@ class GravityConfig:
             min_deg=-30.0,
             max_deg=180.0,
             home_deg=145.0,
-            ina219_mux_channel=1,
-            ina219_address=0x40,
+            ina219_mux_channel=None,
+            ina219_address=0x44,
         ),
         JointConfig(
             name="joint3",
@@ -173,8 +169,8 @@ class GravityConfig:
             min_deg=-166.0,
             max_deg=90.0,
             home_deg=-145.0,
-            ina219_mux_channel=2,
-            ina219_address=0x40,
+            ina219_mux_channel=None,
+            ina219_address=0x45,
         ),
         JointConfig(
             name="joint4",
@@ -183,8 +179,8 @@ class GravityConfig:
             min_deg=-180.0,
             max_deg=180.0,
             home_deg=-90.0,
-            ina219_mux_channel=3,
-            ina219_address=0x40,
+            ina219_mux_channel=None,
+            ina219_address=0x48,
         ),
     ])
 
