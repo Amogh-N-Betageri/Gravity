@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GRAVITY · 4-DOF Robotic Arm 3D URDF Digital Twin &amp; GitHub Control</title>
+<style>
+  :root {
+    --bg: #050b17;
+    --bg2: #0a1529;
+    --card: #0e1c36;
+    --card-hi: #132547;
+    --border: rgba(96, 165, 250, 0.22);
+    --text: #e9f1ff;
+    --muted: #8ea4c8;
+    --cyan: #38bdf8;
+    --blue: #2f80ed;
+    --amber: #f4c430;
+    --green: #10b981;
+    --red: #ef4444;
+    --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1100px 620px at 82% -10%, #102b5c 0%, transparent 60%), var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.4;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(5, 11, 23, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--cyan), var(--blue));
+    display: grid; place-items: center; font-weight: 800; color: #041022;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+  }
+  .brand h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.03em; }
+  .brand .sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    background: var(--card); border: 1px solid var(--border); font-family: var(--mono);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .dot.err { background: var(--red); box-shadow: 0 0 10px var(--red); }
+
+  /* Connection / GitHub Bar */
+  .conn-bar {
+    background: rgba(10, 21, 41, 0.92);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 18px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    max-width: 1700px; margin: 0 auto;
+  }
+  .conn-group { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .mode-tabs { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--bg); }
+  .mode-tab {
+    border: none; border-radius: 0; background: transparent; color: var(--muted);
+    padding: 5px 10px; font-size: 11.5px; font-weight: 700;
+  }
+  .mode-tab.active { background: var(--blue); color: #fff; }
+  .hidden { display: none !important; }
+
+  button {
+    cursor: pointer; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--card-hi); color: var(--text); font-weight: 600; font-size: 12px;
+    padding: 6px 11px; transition: 0.15s ease;
+  }
+  button:hover { border-color: var(--cyan); background: #19325e; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: linear-gradient(135deg, var(--blue), #1d4ed8); border-color: #60a5fa; }
+  button.success { background: #065f46; border-color: var(--green); }
+  button.amber { background: #78350f; border-color: var(--amber); color: #fef3c7; }
+  button.sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+  button.estop {
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    border-color: #f87171; color: #fff; font-weight: 800; letter-spacing: 0.04em;
+    padding: 7px 15px; box-shadow: 0 0 16px rgba(239, 68, 68, 0.45);
+  }
+  button.estop:hover { background: #ef4444; }
+
+  /* Layout grid */
+  .grid {
+    display: grid;
+    grid-template-columns: 1.32fr 1fr 0.92fr;
+    gap: 12px;
+    padding: 12px 16px;
+    max-width: 1700px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1220px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .panel-title {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--cyan); border-bottom: 1px solid var(--border); padding-bottom: 6px;
+  }
+  .span-all { grid-column: 1 / -1; }
+
+  /* 3D URDF Digital Twin Viewport */
+  .twin-wrap {
+    position: relative;
+    width: 100%; height: 340px;
+    background: radial-gradient(circle at 50% 35%, #0c1f3d 0%, #040914 78%);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  #twin3d, canvas.twin {
+    width: 100%; height: 100%; display: block;
+    touch-action: none;
+  }
+  .twin-hud-top {
+    position: absolute; top: 8px; left: 8px; right: 8px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+    pointer-events: none;
+  }
+  .twin-hud-top > * { pointer-events: auto; }
+  .hud-badge {
+    background: rgba(5, 11, 23, 0.78);
+    border: 1px solid rgba(96, 165, 250, 0.28);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 11px; font-family: var(--mono); color: var(--text);
+    backdrop-filter: blur(6px);
+  }
+  .twin-hud-btm {
+    position: absolute; bottom: 8px; left: 8px; right: 8px;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+    pointer-events: none;
+  }
+  .twin-hud-btm > * { pointer-events: auto; }
+  canvas.wave {
+    width: 100%; height: 112px; background: #040914;
+    border: 1px solid var(--border); border-radius: 8px; display: block;
+  }
+
+  /* FSM Ribbon */
+  .fsm-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .fsm-step {
+    padding: 5px 4px; text-align: center; border-radius: 6px;
+    font-size: 10.5px; font-family: var(--mono); color: var(--muted);
+    background: var(--bg2); border: 1px solid rgba(255,255,255,0.06);
+  }
+  .fsm-step.active {
+    background: rgba(56, 189, 248, 0.22); border-color: var(--cyan);
+    color: #fff; font-weight: 700; box-shadow: 0 0 10px rgba(56, 189, 248, 0.28);
+  }
+  .fsm-step.fault { background: rgba(239,68,68,0.25); border-color: var(--red); color: #fecaca; }
+
+  /* Controls & Inputs */
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .kv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .stat-box {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px;
+  }
+  .stat-box .lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; }
+  .stat-box .val { font-size: 15px; font-weight: 700; font-family: var(--mono); margin-top: 2px; }
+
+  .joint-row {
+    background: var(--bg2); border: 1px solid rgba(96,165,250,0.14); border-radius: 8px;
+    padding: 7px 9px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .joint-head { display: flex; justify-content: space-between; font-size: 12px; }
+  .joint-head .mono { font-family: var(--mono); color: var(--cyan); }
+  .slider-wrap { display: flex; align-items: center; gap: 6px; }
+  input[type="range"] { flex: 1; accent-color: var(--cyan); cursor: pointer; }
+  input[type="number"], input[type="text"], input[type="password"], select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 7px; font-family: var(--mono); font-size: 12px;
+  }
+  input[type="number"] { width: 76px; }
+
+  .bar-track {
+    width: 100%; height: 8px; background: #040914; border-radius: 999px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .bar-fill { height: 100%; background: var(--cyan); transition: width 0.1s; }
+  .bar-fill.warn { background: var(--amber); }
+  .bar-fill.danger { background: var(--red); }
+
+  /* Tables & Logs */
+  .bottom-split { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+  @media (max-width: 1000px) { .bottom-split { grid-template-columns: 1fr; } }
+  .scroll-box { max-height: 220px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg2); }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-family: var(--mono); }
+  th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  th { position: sticky; top: 0; background: #0b162d; color: var(--cyan); }
+  .badge { padding: 2px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 700; }
+  .badge.ok { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+  .badge.warn { background: rgba(244,196,48,0.2); color: #fde68a; }
+  .badge.err { background: rgba(239,68,68,0.2); color: #fca5a5; }
+  .muted { color: var(--muted); font-size: 11.5px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">G</div>
+    <div>
+      <h1>GRAVITY · 4-DOF Robotic Arm 3D Digital Twin</h1>
+      <div class="sub">Team 10 · RPi 5 + PCA9685 + TCA9548A + INA219 + SER0066 + KK-P40/25 + URDF STL Twin</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="pill"><span id="dot-conn" class="dot"></span><span id="lbl-mode">INIT</span></span>
+    <span class="pill"><span id="dot-state" class="dot ok"></span>STATE: <span id="lbl-state">HOME</span></span>
+    <span class="pill" id="pill-twin"><span id="dot-twin" class="dot ok"></span>RESIDUAL: <span id="lbl-res">0.0</span> mm</span>
+    <button onclick="sendAction('reset')">Reset Fault</button>
+    <button class="estop" onclick="sendAction('estop', {reason:'Header E-STOP'})">E-STOP</button>
+  </div>
+</header>
+
+<!-- Remote / GitHub Control Bar -->
+<div class="conn-bar">
+  <div class="conn-group">
+    <span class="muted" style="font-weight:700;">CONTROL LINK:</span>
+    <div class="mode-tabs">
+      <button id="tab-direct" class="mode-tab" onclick="setTransportMode('direct')">Live Pi API / Tunnel</button>
+      <button id="tab-github" class="mode-tab" onclick="setTransportMode('github')">GitHub Repo Bridge</button>
+      <button id="tab-sim" class="mode-tab" onclick="setTransportMode('sim')">Browser 3D Twin Sim</button>
+    </div>
+  </div>
+
+  <!-- Direct / Tunnel Config -->
+  <div id="cfg-direct" class="conn-group hidden">
+    <input id="inp-api-url" type="text" placeholder="Same origin or https://your-pi-tunnel.trycloudflare.com" style="width:270px;" />
+    <input id="inp-api-token" type="password" placeholder="Optional API token" style="width:130px;" />
+    <button class="sm primary" onclick="applyDirectConfig()">Connect API</button>
+  </div>
+
+  <!-- GitHub Repo Relay Config -->
+  <div id="cfg-github" class="conn-group hidden">
+    <input id="inp-gh-repo" type="text" placeholder="owner/repo" style="width:170px;" />
+    <input id="inp-gh-branch" type="text" value="main" placeholder="branch" style="width:82px;" />
+    <input id="inp-gh-token" type="password" placeholder="GitHub PAT (stored only in browser)" style="width:210px;" title="Fine-grained PAT with Contents Read/Write permission" />
+    <button class="sm primary" onclick="applyGitHubConfig()">Connect Repo</button>
+    <button class="sm" onclick="clearGitHubToken()">Clear PAT</button>
+  </div>
+
+  <div class="conn-group" style="margin-left:auto;">
+    <span id="lbl-link-detail" class="muted" style="font-family:var(--mono);">Initializing link...</span>
+  </div>
+</div>
+
+<main class="grid">
+  <!-- COLUMN 1: 3D URDF Digital Twin & FSM -->
+  <section class="panel">
+    <div class="panel-title">
+      <span>3D URDF Digital Twin (robot_arm.urdf + 5 STL Links)</span>
+      <span class="muted" id="lbl-tcp">TCP: (109.7, 0.0, 52.7) mm</span>
+    </div>
+
+    <div class="twin-wrap">
+      <div id="twin3d" title="Left-drag: Orbit | Right-drag/Shift+drag: Pan | Scroll: Zoom"></div>
+      <canvas id="twinCanvas" class="twin hidden" width="760" height="340" title="Click right-side XY workspace to fill X/Y target"></canvas>
+
+      <div class="twin-hud-top">
+        <div class="hud-badge" id="lbl-urdf-status">URDF: Loading meshes...</div>
+        <div class="row" style="gap:4px;">
+          <button class="sm" onclick="setCameraPreset('iso')">Iso</button>
+          <button class="sm" onclick="setCameraPreset('side')">Side</button>
+          <button class="sm" onclick="setCameraPreset('top')">Top</button>
+          <button class="sm" id="btn-toggle-ghost" onclick="toggleGhostArm()">Ghost: ON</button>
+          <button class="sm" id="btn-toggle-view" onclick="toggleTwinRenderer()">2D View</button>
+        </div>
+      </div>
+
+      <div class="twin-hud-btm">
+        <span class="hud-badge" id="lbl-twin-hint">Drag: Orbit · Scroll: Zoom · Cyan tube: Cmd Ghost · CAD STL: Actual Pose</span>
+      </div>
+    </div>
+
+    <div class="row" style="justify-content:space-between;">
+      <span class="muted" id="lbl-urdf-dims">Links: d1=81.5mm · a2=120.0mm · a3=131.1mm · a4=44.4mm</span>
+      <span class="muted" id="lbl-status">Ready</span>
+    </div>
+
+    <div class="panel-title" style="margin-top:2px;">
+      <span>10-State Pick-and-Place FSM</span>
+      <span class="muted">Completed: <b id="lbl-done">0</b> | Failed: <b id="lbl-fail">0</b> | Retries: <b id="lbl-retry">0</b></span>
+    </div>
+    <div class="fsm-bar" id="fsm-bar">
+      <div class="fsm-step" data-st="HOME">0. HOME</div>
+      <div class="fsm-step" data-st="WAIT_PART">1. WAIT_PART</div>
+      <div class="fsm-step" data-st="APPROACH_PICK">2. APPROACH</div>
+      <div class="fsm-step" data-st="DESCEND_PICK">3. DESCEND</div>
+      <div class="fsm-step" data-st="MAGNET_ON">4. MAG_ON</div>
+      <div class="fsm-step" data-st="LIFT_AND_VERIFY">5. LIFT+CHK</div>
+      <div class="fsm-step" data-st="TRANSIT">6. TRANSIT</div>
+      <div class="fsm-step" data-st="LOWER_PLACE">7. LOWER_BOX</div>
+      <div class="fsm-step" data-st="MAGNET_OFF">8. RELEASE</div>
+      <div class="fsm-step" data-st="RETURN_HOME">9. RET_HOME</div>
+    </div>
+
+    <div class="row">
+      <button class="primary" onclick="sendAction('cycles_start', {count: 1})">▶ Run 1 Cycle</button>
+      <button class="success" onclick="sendAction('cycles_start', {count: 15})">▶ Run 15 Cycles (FR10)</button>
+      <label class="muted">N: <input id="inp-cycles" type="number" min="1" max="100" value="5" style="width:56px;"></label>
+      <button onclick="sendAction('cycles_start', {count: +document.getElementById('inp-cycles').value})">Run N</button>
+      <button class="amber" onclick="sendAction('cycles_pause')">Pause</button>
+      <button onclick="sendAction('cycles_resume')">Resume</button>
+      <button onclick="sendAction('home')">Home</button>
+    </div>
+  </section>
+
+  <!-- COLUMN 2: Joint Jog, Teach Mode & Cartesian IK -->
+  <section class="panel">
+    <div class="panel-title">
+      <span>Joint Control &amp; Teach Mode (FR11, FR12, FR17)</span>
+      <label class="muted"><input type="checkbox" id="chk-autolevel" checked onchange="sendAction('settings', {auto_level_wrist: this.checked})"> Auto-level (-90°)</label>
+    </div>
+    <div id="joints-container" style="display:flex;flex-direction:column;gap:7px;"></div>
+
+    <div class="row" style="justify-content:space-between;">
+      <div class="row">
+        <button id="btn-mag-on" class="amber" onclick="sendAction('magnet', {on: true})">Magnet ON</button>
+        <button id="btn-mag-off" onclick="sendAction('magnet', {on: false})">Magnet OFF</button>
+      </div>
+      <div class="row">
+        <button onclick="sendAction('teach', {station:'home'})">Save Home</button>
+        <button onclick="sendAction('teach', {station:'pick'})">Save Pick</button>
+        <button onclick="sendAction('teach', {station:'place'})">Save Place</button>
+      </div>
+    </div>
+
+    <div class="panel-title" style="margin-top:2px;">
+      <span>Cartesian IK Target (mm / deg)</span>
+      <label class="muted"><input type="checkbox" id="chk-linear"> Linear Z/XY</label>
+    </div>
+    <div class="row">
+      <label class="muted">X <input id="ik-x" type="number" step="1" value="91.9"></label>
+      <label class="muted">Y <input id="ik-y" type="number" step="1" value="-91.9"></label>
+      <label class="muted">Z <input id="ik-z" type="number" step="1" value="10.0"></label>
+      <label class="muted">Pitch <input id="ik-p" type="number" step="1" value="-90"></label>
+      <button class="primary" onclick="moveIK()">Plan &amp; Move (IK)</button>
+    </div>
+    <div class="row">
+      <button onclick="presetMove('pick')">Preset: Pick (130mm,-45°)</button>
+      <button onclick="presetMove('place')">Preset: Drop Box (+45°)</button>
+      <button onclick="presetMove('gazebo_pick')">Preset: Gazebo (-160,-60,20)</button>
+    </div>
+  </section>
+
+  <!-- COLUMN 3: INA219 Telemetry, Sensors & Diagnostics -->
+  <section class="panel">
+    <div class="panel-title">
+      <span>INA219 Current &amp; Sensor Telemetry</span>
+      <span class="muted" id="lbl-rails">7.4V | 12.0V</span>
+    </div>
+    <div id="currents-container" class="kv-grid"></div>
+    <canvas id="waveCanvas" class="wave" width="420" height="115"></canvas>
+
+    <div class="kv-grid">
+      <div class="stat-box">
+        <div class="lbl">Pick LJ12A3 (4 mm)</div>
+        <div class="val" id="lbl-pick-det">CLEAR</div>
+      </div>
+      <div class="stat-box">
+        <div class="lbl">Electromagnet KK-P40/25</div>
+        <div class="val" id="lbl-mag-det">OFF · 0.00 A</div>
+      </div>
+    </div>
+
+    <div class="panel-title"><span>Sim Fault Testing &amp; HW Diagnostics</span></div>
+    <div id="sim-controls" class="row">
+      <button onclick="sendAction('sim_control', {reset_part:true})">Reset Part</button>
+      <button onclick="toggleSimFlag('inject_pick_drop')">Toggle Failed Pick (FR14)</button>
+      <button onclick="toggleStallJ2()">Toggle J2 Stall (FR25)</button>
+    </div>
+    <div class="row">
+      <button onclick="scanI2C()">I2C Bus Scan</button>
+      <button onclick="sendAction('diag_magnet')">Pulse Magnet Test</button>
+      <button onclick="sendAction('diag_servos')">±5° Servo Nudge</button>
+    </div>
+    <div class="muted" id="lbl-diag" style="font-family:var(--mono);word-break:break-word;">Diagnostics idle.</div>
+  </section>
+
+  <!-- BOTTOM ROW: Cycle Log, Replay, Settings & Event Stream -->
+  <section class="panel span-all">
+    <div class="bottom-split">
+      <div>
+        <div class="panel-title" style="margin-bottom:6px;">
+          <span>Cycle History &amp; Replay (FR16, FR24, FR26)</span>
+          <a href="#" onclick="exportCsv(event)" style="color:var(--amber);text-decoration:none;font-size:11.5px;">⬇ Download CSV</a>
+        </div>
+        <div class="scroll-box">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Time</th><th>Duration</th><th>Outcome</th><th>Retries</th><th>Peak I (A)</th><th>Max Err</th><th>Replay</th></tr>
+            </thead>
+            <tbody id="tbody-cycles"></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="panel-title" style="margin-bottom:6px;">
+          <span>Live System Events &amp; Station Settings</span>
+          <span class="muted" id="lbl-csv">CSV ready</span>
+        </div>
+        <div class="row" style="margin-bottom:6px;">
+          <label class="muted">Profile
+            <select id="sel-prof" onchange="sendAction('settings', {profile_type: this.value})">
+              <option value="scurve">S-Curve (Quintic)</option>
+              <option value="cosine">Cosine Ease</option>
+            </select>
+          </label>
+          <label class="muted">Carry Z <input id="set-carry" type="number" value="130" style="width:64px;"></label>
+          <button onclick="applyStations()">Update Carry Z</button>
+        </div>
+        <div class="scroll-box" style="max-height:175px;">
+          <table>
+            <tbody id="tbody-events"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// =========================================================================
+// 1. DEFAULT HARDWARE & KINEMATIC CONFIG (matches config.py & robot_arm.urdf)
+// =========================================================================
+const DEFAULT_CONFIG = {
+  geometry: {
+    d1_shoulder_height_mm: 81.5,
+    a2_upper_arm_mm: 120.0,
+    a3_forearm_mm: 131.1,
+    a4_tool_length_mm: 44.4,
+    table_z_min_mm: 5.0,
+    box_wall_height_mm: 50.0,
+    min_box_clearance_mm: 15.0,
+    reach_max_mm: 251.1,
+  },
+  joints: [
+    { name: 'joint1', label: 'Base Yaw (J1)', min_deg: -180.0, max_deg: 180.0, home_deg: 0.0 },
+    { name: 'joint2', label: 'Shoulder Pitch (J2)', min_deg: -30.0, max_deg: 180.0, home_deg: 145.0 },
+    { name: 'joint3', label: 'Elbow Pitch (J3)', min_deg: -145.0, max_deg: 90.0, home_deg: -145.0 },
+    { name: 'joint4', label: 'Wrist Pitch (J4)', min_deg: -120.0, max_deg: 90.0, home_deg: -90.0 },
+  ],
+  task: {
+    home_joints_deg: [0.0, 145.0, -145.0, -90.0],
+    pick_xyz_mm: [91.92, -91.92, 10.0],
+    place_xyz_mm: [91.92, 91.92, 20.0],
+    carry_z_mm: 130.0,
+    approach_offset_z_mm: 55.0,
+    tool_pitch_deg: -90.0,
+    profile_type: 'scurve',
+  },
+};
+
+function computeFK(jointsDeg, geom = DEFAULT_CONFIG.geometry) {
+  const [q1, q2, q3, q4] = jointsDeg.map(d => (d * Math.PI) / 180.0);
+  const d1 = geom.d1_shoulder_height_mm;
+  const a2 = geom.a2_upper_arm_mm;
+  const a3 = geom.a3_forearm_mm;
+  const a4 = geom.a4_tool_length_mm;
+  const c1 = Math.cos(q1), s1 = Math.sin(q1);
+  const r2 = a2 * Math.cos(q2), z2 = d1 + a2 * Math.sin(q2);
+  const r3 = r2 + a3 * Math.cos(q2 + q3), z3 = z2 + a3 * Math.sin(q2 + q3);
+  const r4 = r3 + a4 * Math.cos(q2 + q3 + q4), z4 = z3 + a4 * Math.sin(q2 + q3 + q4);
+  const chain = [
+    [0, 0, 0],
+    [0, 0, d1],
+    [r2 * c1, r2 * s1, z2],
+    [r3 * c1, r3 * s1, z3],
+    [r4 * c1, r4 * s1, z4],
+  ];
+  return {
+    tcp: [r4 * c1, r4 * s1, z4, ((q2 + q3 + q4) * 180.0) / Math.PI],
+    chain,
+  };
+}
+
+function solveIK(x, y, z, pitchDeg = -90.0, cfg = DEFAULT_CONFIG, preferYaw = 0.0) {
+  const g = cfg.geometry;
+  if (z < g.table_z_min_mm - 1e-6) {
+    return { reachable: false, reason: `Target Z=${z.toFixed(1)}mm below table limit (${g.table_z_min_mm}mm)` };
+  }
+  let q1 = (Math.abs(x) > 1e-6 || Math.abs(y) > 1e-6) ? Math.atan2(y, x) : (preferYaw * Math.PI) / 180;
+  let q1Deg = (q1 * 180) / Math.PI;
+  const candidates = [q1Deg, q1Deg - 360, q1Deg + 360].filter(a => a >= cfg.joints[0].min_deg && a <= cfg.joints[0].max_deg);
+  if (candidates.length === 0) return { reachable: false, reason: 'Base yaw outside joint1 limits' };
+  candidates.sort((a, b) => Math.abs(a - preferYaw) - Math.abs(b - preferYaw));
+  q1Deg = candidates[0];
+
+  const phi = (pitchDeg * Math.PI) / 180;
+  const r = Math.hypot(x, y);
+  const rw = r - g.a4_tool_length_mm * Math.cos(phi);
+  const zw = z - g.d1_shoulder_height_mm - g.a4_tool_length_mm * Math.sin(phi);
+  const distSq = rw * rw + zw * zw;
+  const a2 = g.a2_upper_arm_mm, a3 = g.a3_forearm_mm;
+  let cosQ3 = (distSq - a2 * a2 - a3 * a3) / (2 * a2 * a3);
+  if (cosQ3 < -1.002 || cosQ3 > 1.002) {
+    return { reachable: false, reason: `Wrist distance ${Math.hypot(rw, zw).toFixed(1)}mm outside reach [${Math.abs(a2-a3).toFixed(0)}..${(a2+a3).toFixed(0)}]mm` };
+  }
+  cosQ3 = Math.max(-1, Math.min(1, cosQ3));
+  const q3 = -Math.acos(cosQ3); // elbow-up
+  const alpha = Math.atan2(zw, rw);
+  const beta = Math.atan2(a3 * Math.sin(q3), a2 + a3 * Math.cos(q3));
+  const q2 = alpha - beta;
+  const q4 = phi - (q2 + q3);
+
+  const sol = [q1Deg, (q2 * 180) / Math.PI, (q3 * 180) / Math.PI, (q4 * 180) / Math.PI];
+  for (let i = 0; i < 4; i++) {
+    const j = cfg.joints[i];
+    if (sol[i] < j.min_deg - 0.5 || sol[i] > j.max_deg + 0.5) {
+      return { reachable: false, reason: `${j.label} (${sol[i].toFixed(1)}°) exceeds [${j.min_deg}°, ${j.max_deg}°]` };
+    }
+    sol[i] = Math.max(j.min_deg, Math.min(j.max_deg, sol[i]));
+  }
+  return { reachable: true, joints: sol };
+}
+
+// =========================================================================
+// 2. THREE.JS 3D URDF DIGITAL TWIN (reads docs/model/robot_arm.urdf + STLs)
+// =========================================================================
+let latestSnap = null;
+let draggingSlider = false;
+const currentWave = [];
+let showGhostArm = true;
+let force2DView = false;
+
+const twin3DState = {
+  ready: false,
+  renderer: null,
+  scene: null,
+  camera: null,
+  robotRoot: null,
+  joints: {},       // name -> { group, axis: [x,y,z], zeroedAxisAngle }
+  ghostSpheres: [],
+  ghostCyls: [],
+  workpieceMesh: null,
+  magnetGlow: null,
+  magnetRing: null,
+  pickMarker: null,
+  boxGroup: null,
+  orbit: { theta: 0.85, phi: 1.02, dist: 0.52, target: [0.04, 0.09, 0.0] },
+};
+
+function parseSTLBuffer(buffer) {
+  if (buffer.byteLength >= 84) {
+    const dv = new DataView(buffer);
+    const triCount = dv.getUint32(80, true);
+    if (84 + triCount * 50 === buffer.byteLength) {
+      const positions = new Float32Array(triCount * 9);
+      const normals = new Float32Array(triCount * 9);
+      let off = 84;
+      for (let i = 0; i < triCount; i++) {
+        const nx = dv.getFloat32(off, true);
+        const ny = dv.getFloat32(off + 4, true);
+        const nz = dv.getFloat32(off + 8, true);
+        off += 12;
+        const base = i * 9;
+        for (let v = 0; v < 3; v++) {
+          positions[base + v * 3] = dv.getFloat32(off, true);
+          positions[base + v * 3 + 1] = dv.getFloat32(off + 4, true);
+          positions[base + v * 3 + 2] = dv.getFloat32(off + 8, true);
+          normals[base + v * 3] = nx;
+          normals[base + v * 3 + 1] = ny;
+          normals[base + v * 3 + 2] = nz;
+          off += 12;
+        }
+        off += 2;
+      }
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geom.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      if (triCount > 0 && normals[0] === 0 && normals[1] === 0 && normals[2] === 0) {
+        geom.computeVertexNormals();
+      }
+      return geom;
+    }
+  }
+  // ASCII STL fallback
+  const text = new TextDecoder().decode(buffer);
+  const verts = [];
+  const regex = /vertex\s+([\d.eE+-]+)\s+([\d.eE+-]+)\s+([\d.eE+-]+)/g;
+  let m;
+  while ((m = regex.exec(text)) !== null) {
+    verts.push(parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3]));
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function parseNums(str, fallback) {
+  if (!str) return fallback;
+  return str.trim().split(/\s+/).map(Number);
+}
+
+function applyOrigin(obj, xyzStr, rpyStr) {
+  const [x, y, z] = parseNums(xyzStr, [0, 0, 0]);
+  const [r, p, yaw] = parseNums(rpyStr, [0, 0, 0]);
+  obj.position.set(x, y, z);
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(r, p, yaw, 'ZYX'));
+  obj.quaternion.copy(q);
+}
+
+function updateOrbitCamera() {
+  const { camera, orbit } = twin3DState;
+  if (!camera) return;
+  const sinPhi = Math.sin(orbit.phi);
+  const x = orbit.target[0] + orbit.dist * sinPhi * Math.cos(orbit.theta);
+  const z = orbit.target[2] + orbit.dist * sinPhi * Math.sin(orbit.theta);
+  const y = orbit.target[1] + orbit.dist * Math.cos(orbit.phi);
+  camera.position.set(x, y, z);
+  camera.lookAt(orbit.target[0], orbit.target[1], orbit.target[2]);
+}
+
+function setCameraPreset(preset) {
+  const o = twin3DState.orbit;
+  if (preset === 'iso') { o.theta = 0.85; o.phi = 1.02; o.dist = 0.52; o.target = [0.04, 0.09, 0.0]; }
+  else if (preset === 'side') { o.theta = Math.PI / 2; o.phi = 1.48; o.dist = 0.52; o.target = [0.06, 0.09, 0.0]; }
+  else if (preset === 'top') { o.theta = Math.PI / 2; o.phi = 0.04; o.dist = 0.56; o.target = [0.02, 0.0, 0.0]; }
+  updateOrbitCamera();
+}
+
+function toggleGhostArm() {
+  showGhostArm = !showGhostArm;
+  document.getElementById('btn-toggle-ghost').textContent = `Ghost: ${showGhostArm ? 'ON' : 'OFF'}`;
+  const vis = showGhostArm;
+  twin3DState.ghostSpheres.forEach(m => { m.visible = vis; });
+  twin3DState.ghostCyls.forEach(m => { m.visible = vis; });
+}
+
+function toggleTwinRenderer() {
+  force2DView = !force2DView;
+  document.getElementById('btn-toggle-view').textContent = force2DView ? '3D URDF' : '2D View';
+  document.getElementById('twin3d').classList.toggle('hidden', force2DView || !twin3DState.ready);
+  document.getElementById('twinCanvas').classList.toggle('hidden', !force2DView && twin3DState.ready);
+  if (latestSnap) drawTwin(latestSnap);
+}
+
+async function init3DURDF() {
+  const container = document.getElementById('twin3d');
+  const badge = document.getElementById('lbl-urdf-status');
+  if (typeof THREE === 'undefined') {
+    badge.textContent = 'URDF: 2D fallback (Three.js CDN offline)';
+    force2DView = true;
+    document.getElementById('twin3d').classList.add('hidden');
+    document.getElementById('twinCanvas').classList.remove('hidden');
+    return;
+  }
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  } catch (err) {
+    badge.textContent = 'URDF: WebGL unavailable, using 2D view';
+    force2DView = true;
+    document.getElementById('twin3d').classList.add('hidden');
+    document.getElementById('twinCanvas').classList.remove('hidden');
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(container.clientWidth || 640, container.clientHeight || 340);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, (container.clientWidth || 640) / (container.clientHeight || 340), 0.01, 10);
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0x8bb6ff, 0.65));
+  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.55));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+  keyLight.position.set(0.45, 0.85, 0.55);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 0.1;
+  keyLight.shadow.camera.far = 2.5;
+  const d = 0.4;
+  keyLight.shadow.camera.left = -d; keyLight.shadow.camera.right = d;
+  keyLight.shadow.camera.top = d; keyLight.shadow.camera.bottom = -d;
+  scene.add(keyLight);
+  const rim = new THREE.DirectionalLight(0x38bdf8, 0.45);
+  rim.position.set(-0.5, 0.35, -0.4);
+  scene.add(rim);
+
+  // Bench floor & workspace grid (XZ plane in Three.js -> XY table in ROS)
+  const floorGeo = new THREE.CircleGeometry(0.42, 64);
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x091426, roughness: 0.9, metalness: 0.1 });
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const grid = new THREE.GridHelper(0.7, 28, 0x38bdf8, 0x172b4d);
+  grid.position.y = 0.0005;
+  scene.add(grid);
+
+  // ROS/URDF Z-up root frame (Rotate -90 deg about X => +X=X, +Y_ros=-Z_3js, +Z_ros=+Y_3js up)
+  const robotRoot = new THREE.Group();
+  robotRoot.rotation.x = -Math.PI / 2;
+  scene.add(robotRoot);
+
+  // Workspace max & nominal reach rings inside Z-up frame
+  const mkRing = (radiusM, colorHex) => {
+    const pts = [];
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
+      pts.push(new THREE.Vector3(radiusM * Math.cos(a), radiusM * Math.sin(a), 0.001));
+    }
+    return new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.45 })
+    );
+  };
+  robotRoot.add(mkRing(0.2511, 0x38bdf8));
+  robotRoot.add(mkRing(0.130, 0xf4c430));
+
+  // Pick pad & Place box (50 mm tall drop box)
+  const pickPad = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.022, 0.024, 0.004, 32),
+    new THREE.MeshStandardMaterial({ color: 0xf4c430, roughness: 0.4, metalness: 0.3 })
+  );
+  pickPad.rotation.x = Math.PI / 2;
+  pickPad.position.set(0.09192, -0.09192, 0.002);
+  robotRoot.add(pickPad);
+
+  const boxGroup = new THREE.Group();
+  boxGroup.position.set(0.09192, 0.09192, 0.025);
+  const boxWire = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(0.056, 0.056, 0.050)),
+    new THREE.LineBasicMaterial({ color: 0xa78bfa })
+  );
+  const boxFill = new THREE.Mesh(
+    new THREE.BoxGeometry(0.056, 0.056, 0.050),
+    new THREE.MeshStandardMaterial({ color: 0x6d28d9, transparent: true, opacity: 0.22, depthWrite: false })
+  );
+  boxGroup.add(boxFill, boxWire);
+  robotRoot.add(boxGroup);
+
+  // Simulated ferromagnetic workpiece (20x20x20 mm steel block)
+  const wpMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.020, 0.020, 0.020),
+    new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.65, roughness: 0.25, emissive: 0x064e3b, emissiveIntensity: 0.4 })
+  );
+  wpMesh.castShadow = true;
+  wpMesh.position.set(0.09192, -0.09192, 0.010);
+  robotRoot.add(wpMesh);
+
+  // Electromagnet field glow sphere + ring on TCP
+  const magGlow = new THREE.Mesh(
+    new THREE.SphereGeometry(0.014, 18, 18),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0 })
+  );
+  robotRoot.add(magGlow);
+  const magRing = mkRing(0.022, 0x38bdf8);
+  magRing.visible = false;
+  robotRoot.add(magRing);
+
+  // Commanded Ghost Chain overlay (5 joint spheres + 4 link cylinders)
+  const ghostMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 });
+  const ghostSpheres = Array.from({ length: 5 }, () => {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 12, 12), ghostMat);
+    robotRoot.add(s);
+    return s;
+  });
+  const ghostCyls = Array.from({ length: 4 }, () => {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 1, 10), ghostMat);
+    robotRoot.add(c);
+    return c;
+  });
+
+  Object.assign(twin3DState, {
+    renderer, scene, camera, robotRoot,
+    ghostSpheres, ghostCyls,
+    workpieceMesh: wpMesh, magnetGlow: magGlow, magnetRing: magRing,
+    pickMarker: pickPad, boxGroup,
+  });
+
+  // Pointer Orbit / Pan / Zoom
+  const dom = renderer.domElement;
+  let dragMode = null, prevX = 0, prevY = 0;
+  dom.addEventListener('contextmenu', e => e.preventDefault());
+  dom.addEventListener('pointerdown', e => {
+    dom.setPointerCapture(e.pointerId);
+    prevX = e.clientX; prevY = e.clientY;
+    dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+  });
+  dom.addEventListener('pointermove', e => {
+    if (!dragMode) return;
+    const dx = e.clientX - prevX, dy = e.clientY - prevY;
+    prevX = e.clientX; prevY = e.clientY;
+    const o = twin3DState.orbit;
+    if (dragMode === 'orbit') {
+      o.theta += dx * 0.008;
+      o.phi = Math.max(0.08, Math.min(Math.PI / 2 - 0.02, o.phi - dy * 0.008));
+    } else {
+      o.target[0] -= dx * 0.0005;
+      o.target[1] += dy * 0.0005;
+    }
+    updateOrbitCamera();
+  });
+  dom.addEventListener('pointerup', () => { dragMode = null; });
+  dom.addEventListener('wheel', e => {
+    e.preventDefault();
+    twin3DState.orbit.dist = Math.max(0.18, Math.min(1.4, twin3DState.orbit.dist * (1 + e.deltaY * 0.001)));
+    updateOrbitCamera();
+  }, { passive: false });
+
+  new ResizeObserver(() => {
+    const w = container.clientWidth, h = container.clientHeight;
+    if (w > 10 && h > 10) {
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+  }).observe(container);
+
+  updateOrbitCamera();
+
+  // Render loop
+  (function animate() {
+    requestAnimationFrame(animate);
+    if (!force2DView) renderer.render(scene, camera);
+  })();
+
+  // Parse model/robot_arm.urdf and load binary STL meshes
+  try {
+    const urdfResp = await fetch('model/robot_arm.urdf');
+    if (!urdfResp.ok) throw new Error(`HTTP ${urdfResp.status}`);
+    const urdfText = await urdfResp.text();
+    const xml = new DOMParser().parseFromString(urdfText, 'application/xml');
+
+    const linksByName = {};
+    const meshPromises = [];
+
+    xml.querySelectorAll('robot > link').forEach(linkEl => {
+      const name = linkEl.getAttribute('name');
+      const grp = new THREE.Group();
+      grp.name = name;
+      linksByName[name] = grp;
+
+      const vis = linkEl.querySelector('visual');
+      if (vis) {
+        const meshEl = vis.querySelector('geometry > mesh');
+        const origEl = vis.querySelector('origin');
+        const colEl = vis.querySelector('material > color');
+        const rgba = colEl ? parseNums(colEl.getAttribute('rgba'), [0.7, 0.75, 0.8, 1]) : [0.7, 0.75, 0.8, 1];
+        const color = new THREE.Color(rgba[0], rgba[1], rgba[2]);
+
+        if (meshEl) {
+          const fname = meshEl.getAttribute('filename');
+          const url = fname.startsWith('http') ? fname : `model/${fname.replace(/^\.?\//, '')}`;
+          meshPromises.push(
+            fetch(url)
+              .then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer(); })
+              .then(buf => {
+                const geom = parseSTLBuffer(buf);
+                const mat = new THREE.MeshStandardMaterial({
+                  color,
+                  metalness: 0.35,
+                  roughness: 0.42,
+                });
+                const mesh = new THREE.Mesh(geom, mat);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                if (origEl) applyOrigin(mesh, origEl.getAttribute('xyz'), origEl.getAttribute('rpy'));
+                grp.add(mesh);
+              })
+          );
+        }
+      }
+    });
+
+    const childNames = new Set();
+    xml.querySelectorAll('robot > joint').forEach(jEl => {
+      const jName = jEl.getAttribute('name');
+      const jType = jEl.getAttribute('type');
+      const pName = jEl.querySelector('parent')?.getAttribute('link');
+      const cName = jEl.querySelector('child')?.getAttribute('link');
+      const origEl = jEl.querySelector('origin');
+      const axisEl = jEl.querySelector('axis');
+      if (!pName || !cName || !linksByName[pName] || !linksByName[cName]) return;
+
+      childNames.add(cName);
+      const jointPivot = new THREE.Group();
+      jointPivot.name = `${jName}_origin`;
+      if (origEl) applyOrigin(jointPivot, origEl.getAttribute('xyz'), origEl.getAttribute('rpy'));
+
+      const jointRot = new THREE.Group();
+      jointRot.name = jName;
+      jointPivot.add(jointRot);
+      jointRot.add(linksByName[cName]);
+      linksByName[pName].add(jointPivot);
+
+      if (jType === 'revolute' || jType === 'continuous') {
+        const ax = parseNums(axisEl?.getAttribute('xyz'), [0, 0, 1]);
+        const vAxis = new THREE.Vector3(ax[0], ax[1], ax[2]).normalize();
+        twin3DState.joints[jName] = { group: jointRot, axis: vAxis };
+      }
+    });
+
+    // Attach root link(s)
+    Object.keys(linksByName).forEach(name => {
+      if (!childNames.has(name)) robotRoot.add(linksByName[name]);
+    });
+
+    await Promise.all(meshPromises);
+    twin3DState.ready = true;
+    badge.textContent = 'URDF: 5 STL Links Ready';
+    if (latestSnap) update3DTwin(latestSnap);
+  } catch (err) {
+    badge.textContent = `URDF err (${err.message}) · 2D fallback`;
+    force2DView = true;
+    document.getElementById('twin3d').classList.add('hidden');
+    document.getElementById('twinCanvas').classList.remove('hidden');
+  }
+}
+
+function update3DTwin(snap) {
+  if (!twin3DState.ready || force2DView) return;
+  const actRad = (snap.act_joints_deg || [0, 145, -145, -90]).map(d => (d * Math.PI) / 180);
+  ['joint1', 'joint2', 'joint3', 'joint4'].forEach((jName, idx) => {
+    const entry = twin3DState.joints[jName];
+    if (entry) entry.group.setRotationFromAxisAngle(entry.axis, actRad[idx]);
+  });
+
+  // Update stations from config (mm -> m)
+  if (snap.config && snap.config.task) {
+    const p = snap.config.task.pick_xyz_mm;
+    const b = snap.config.task.place_xyz_mm;
+    twin3DState.pickMarker.position.set(p[0] / 1000, p[1] / 1000, 0.002);
+    twin3DState.boxGroup.position.set(b[0] / 1000, b[1] / 1000, 0.025);
+  }
+
+  // Workpiece position
+  const wp = twin3DState.workpieceMesh;
+  if (snap.sim_object && snap.sim_object.xyz_mm) {
+    const [wx, wy, wz] = snap.sim_object.xyz_mm;
+    wp.visible = true;
+    wp.position.set(wx / 1000, wy / 1000, wz / 1000);
+    wp.material.color.setHex(snap.sim_object.attached ? 0x38bdf8 : 0x10b981);
+  } else {
+    wp.visible = false;
+  }
+
+  // Electromagnet glow at actual TCP
+  const tcp = snap.act_tcp_mm || [109.7, 0, 52.7];
+  twin3DState.magnetGlow.position.set(tcp[0] / 1000, tcp[1] / 1000, tcp[2] / 1000);
+  twin3DState.magnetGlow.material.opacity = snap.magnet_on ? 0.55 : 0.0;
+  twin3DState.magnetRing.position.set(tcp[0] / 1000, tcp[1] / 1000, tcp[2] / 1000);
+  twin3DState.magnetRing.visible = !!snap.magnet_on;
+
+  // Commanded Ghost overlay
+  const chain = snap.cmd_chain || computeFK(snap.cmd_joints_deg || [0, 145, -145, -90]).chain;
+  const upVec = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < 5; i++) {
+    const p = chain[i] || [0, 0, 0];
+    twin3DState.ghostSpheres[i].position.set(p[0] / 1000, p[1] / 1000, p[2] / 1000);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = new THREE.Vector3(chain[i][0] / 1000, chain[i][1] / 1000, chain[i][2] / 1000);
+    const b = new THREE.Vector3(chain[i + 1][0] / 1000, chain[i + 1][1] / 1000, chain[i + 1][2] / 1000);
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    const cyl = twin3DState.ghostCyls[i];
+    if (len > 1e-5) {
+      cyl.scale.set(1, len, 1);
+      cyl.position.copy(a).addScaledVector(dir, 0.5);
+      cyl.quaternion.setFromUnitVectors(upVec, dir.clone().normalize());
+      cyl.visible = showGhostArm;
+    } else {
+      cyl.visible = false;
+    }
+  }
+}
+
+// =========================================================================
+// 3. 3-MODE TRANSPORT LAYER (Direct API | GitHub Repo Relay | Browser Sim)
+// =========================================================================
+const transport = {
+  mode: 'sim',
+  apiBase: '',
+  apiToken: localStorage.getItem('gravity_api_token') || '',
+  ghRepo: localStorage.getItem('gravity_gh_repo') || '',
+  ghBranch: localStorage.getItem('gravity_gh_branch') || 'main',
+  ghToken: localStorage.getItem('gravity_gh_token') || '',
+  ghCmdSha: null,
+  es: null,
+  pollTimer: null,
+  sliderDebounce: null,
+};
+
+const ACTION_TO_API = {
+  home: () => ['/api/home', {}],
+  estop: p => ['/api/estop', p],
+  reset: () => ['/api/reset', {}],
+  magnet: p => ['/api/magnet', p],
+  joints: p => ['/api/joints', p],
+  cartesian: p => ['/api/cartesian', p],
+  cycles_start: p => ['/api/cycles/start', p],
+  cycles_pause: () => ['/api/cycles/pause', {}],
+  cycles_resume: () => ['/api/cycles/resume', {}],
+  cycles_replay: p => ['/api/cycles/replay', p],
+  teach: p => ['/api/teach', p],
+  settings: p => ['/api/settings', p],
+  sim_control: p => ['/api/sim_control', p],
+  diag_i2c: () => ['/api/diag/i2c_scan', {}],
+  diag_magnet: () => ['/api/diag/test_magnet', {}],
+  diag_servos: () => ['/api/diag/test_servos', {}],
+};
+
+function apiHeaders(jsonBody = true) {
+  const h = {};
+  if (jsonBody) h['Content-Type'] = 'application/json';
+  if (transport.apiToken) h['Authorization'] = `Bearer ${transport.apiToken}`;
+  return h;
+}
+
+function ghHeaders() {
+  const h = {
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  if (transport.ghToken) h['Authorization'] = `Bearer ${transport.ghToken}`;
+  return h;
+}
+
+function b64EncodeUnicode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin);
+}
+
+function b64DecodeUnicode(b64) {
+  const bin = atob(b64.replace(/\s/g, ''));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+async function sendGitHubCommand(action, payload) {
+  if (!transport.ghRepo || !transport.ghToken) {
+    alert('Enter GitHub owner/repo and PAT (Contents: Read & Write) in the Control Link bar first.');
+    return { ok: false };
+  }
+  const cmdDoc = {
+    command_id: `gh-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    issued_at: new Date().toISOString(),
+    action,
+    payload,
+    source: 'github-pages-ui',
+  };
+  const apiUrl = `https://api.github.com/repos/${transport.ghRepo}/contents/control/command.json`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (!transport.ghCmdSha || attempt > 0) {
+      const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(transport.ghBranch)}`, { headers: ghHeaders(), cache: 'no-store' });
+      if (getRes.ok) {
+        const meta = await getRes.json();
+        transport.ghCmdSha = meta.sha;
+      }
+    }
+    const body = {
+      message: `cmd: ${action} (${cmdDoc.command_id})`,
+      content: b64EncodeUnicode(JSON.stringify(cmdDoc, null, 2) + '\n'),
+      branch: transport.ghBranch,
+    };
+    if (transport.ghCmdSha) body.sha = transport.ghCmdSha;
+    const putRes = await fetch(apiUrl, {
+      method: 'PUT',
+      headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (putRes.ok) {
+      const out = await putRes.json();
+      transport.ghCmdSha = out.content?.sha || null;
+      document.getElementById('lbl-link-detail').textContent = `Sent ${action} -> ${transport.ghRepo}`;
+      return { ok: true };
+    }
+    if ((putRes.status === 409 || putRes.status === 422) && attempt === 0) continue;
+    const errTxt = await putRes.text();
+    alert(`GitHub API error (${putRes.status}): ${errTxt}`);
+    return { ok: false };
+  }
+  return { ok: false };
+}
+
+async function pollGitHubState() {
+  if (!transport.ghRepo) return;
+  try {
+    let snap = null;
+    if (transport.ghToken) {
+      const url = `https://api.github.com/repos/${transport.ghRepo}/contents/telemetry/state.json?ref=${encodeURIComponent(transport.ghBranch)}`;
+      const res = await fetch(url, { headers: ghHeaders(), cache: 'no-store' });
+      if (!res.ok) throw new Error(`GitHub ${res.status}`);
+      const meta = await res.json();
+      snap = JSON.parse(b64DecodeUnicode(meta.content));
+    } else {
+      const rawUrl = `https://raw.githubusercontent.com/${transport.ghRepo}/${encodeURIComponent(transport.ghBranch)}/telemetry/state.json?t=${Date.now()}`;
+      const res = await fetch(rawUrl, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`Raw ${res.status}`);
+      snap = await res.json();
+    }
+    if (snap) {
+      const hydrated = hydrateSnapshot(snap);
+      updateUI(hydrated);
+      document.getElementById('lbl-link-detail').textContent =
+        `GH Relay: ${transport.ghRepo} · bridge=${snap.bridge_status || 'unknown'} · ${snap.updated_at || ''}`;
+    }
+  } catch (err) {
+    document.getElementById('dot-conn').className = 'dot warn';
+    document.getElementById('lbl-mode').textContent = 'GH POLL ERR';
+    document.getElementById('lbl-link-detail').textContent = `GitHub poll: ${err.message}`;
+  }
+}
+
+function hydrateSnapshot(raw) {
+  const cfg = raw.config || DEFAULT_CONFIG;
+  const cmdQ = raw.cmd_joints_deg || [0, 145, -145, -90];
+  const actQ = raw.act_joints_deg || cmdQ;
+  const fkCmd = computeFK(cmdQ, cfg.geometry);
+  const fkAct = computeFK(actQ, cfg.geometry);
+  return {
+    mode: raw.mode || 'github-bridge',
+    state: raw.state || 'HOME',
+    status_message: raw.status_message || 'Connected',
+    fault_reason: raw.fault_reason || '',
+    cycle_running: !!raw.cycle_running,
+    current_cycle_num: raw.current_cycle_num || 0,
+    target_cycles: raw.target_cycles || 0,
+    current_retries: raw.current_retries || 0,
+    cycles_completed: raw.cycles_completed || 0,
+    cycles_failed: raw.cycles_failed || 0,
+    auto_level_wrist: raw.auto_level_wrist !== undefined ? raw.auto_level_wrist : true,
+    discrepancy_flag: !!raw.discrepancy_flag,
+    residual_mm: Number(raw.residual_mm || 0),
+    cmd_joints_deg: cmdQ,
+    act_joints_deg: actQ,
+    cmd_tcp_mm: raw.cmd_tcp_mm || fkCmd.tcp.map(v => +v.toFixed(1)),
+    act_tcp_mm: raw.act_tcp_mm || fkAct.tcp.map(v => +v.toFixed(1)),
+    cmd_chain: raw.cmd_chain || fkCmd.chain,
+    act_chain: raw.act_chain || fkAct.chain,
+    servo_currents_a: raw.servo_currents_a || [0.1, 0.25, 0.22, 0.12],
+    servo_bus_voltage_v: raw.servo_bus_voltage_v ?? 7.4,
+    magnet_on: !!raw.magnet_on,
+    magnet_current_a: Number(raw.magnet_current_a || 0),
+    magnet_bus_voltage_v: raw.magnet_bus_voltage_v ?? 12.0,
+    magnet_temp_c: raw.magnet_temp_c ?? 26.5,
+    pick_sensor_detected: !!raw.pick_sensor_detected,
+    place_sensor_detected: !!raw.place_sensor_detected,
+    sim_object: raw.sim_object || null,
+    config: cfg,
+    cycle_records: raw.cycle_records || [],
+    events: raw.events || [],
+  };
+}
+
+// =========================================================================
+// 4. STANDALONE BROWSER 3D SIMULATOR (runs out of the box on GitHub Pages)
+// =========================================================================
+const browserSim = {
+  state: 'HOME',
+  status: 'Browser 3D Twin Simulator active (no robot server required)',
+  cmdQ: [...DEFAULT_CONFIG.task.home_joints_deg],
+  actQ: [...DEFAULT_CONFIG.task.home_joints_deg],
+  magnetOn: false,
+  autoLevel: true,
+  pickDropFault: false,
+  stallJ2: false,
+  paused: false,
+  cycleRunning: false,
+  cyclesCompleted: 0,
+  cyclesFailed: 0,
+  retries: 0,
+  partXYZ: [...DEFAULT_CONFIG.task.pick_xyz_mm],
+  partAttached: false,
+  config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
+  cycleRecords: [],
+  events: [{ time: '00:00:00', level: 'INFO', message: 'Standalone GitHub Pages 3D URDF Digital Twin initialized' }],
+  motionQueue: [],
+  timer: null,
+};
+
+function simLog(level, message) {
+  const t = new Date().toTimeString().slice(0, 8);
+  browserSim.events.unshift({ time: t, level, message });
+  if (browserSim.events.length > 35) browserSim.events.pop();
+}
+
+function enqueueSimMove(targetQ, durationS, stateTag, onDone = null) {
+  const steps = Math.max(8, Math.round(durationS * 25));
+  browserSim.motionQueue.push({ from: null, to: targetQ, steps, idx: 0, stateTag, onDone });
+}
+
+function startSimLoop() {
+  if (browserSim.timer) return;
+  browserSim.timer = setInterval(() => {
+    const s = browserSim;
+    if (!s.paused && s.state !== 'ESTOP' && s.state !== 'FAULT') {
+      if (s.motionQueue.length > 0) {
+        const seg = s.motionQueue[0];
+        if (!seg.from) {
+          seg.from = [...s.cmdQ];
+          if (seg.stateTag) s.state = seg.stateTag;
+        }
+        seg.idx++;
+        const tau = Math.min(1, seg.idx / seg.steps);
+        const alpha = tau * tau * tau * (10 + tau * (-15 + 6 * tau));
+        for (let i = 0; i < 4; i++) {
+          s.cmdQ[i] = seg.from[i] + (seg.to[i] - seg.from[i]) * alpha;
+        }
+        if (seg.idx >= seg.steps) {
+          s.cmdQ = [...seg.to];
+          s.motionQueue.shift();
+          if (seg.onDone) seg.onDone();
+        }
+      }
+      // First-order servo lag (unless J2 stall injected)
+      for (let i = 0; i < 4; i++) {
+        if (s.stallJ2 && i === 1) continue;
+        s.actQ[i] += (s.cmdQ[i] - s.actQ[i]) * 0.42;
+      }
+      if (s.partAttached) {
+        const fk = computeFK(s.actQ, s.config.geometry);
+        s.partXYZ = [fk.tcp[0], fk.tcp[1], Math.max(10, fk.tcp[2] - 8)];
+      }
+    }
+    if (transport.mode === 'sim') {
+      const fkCmd = computeFK(s.cmdQ, s.config.geometry);
+      const fkAct = computeFK(s.actQ, s.config.geometry);
+      const resMm = Math.hypot(fkCmd.tcp[0] - fkAct.tcp[0], fkCmd.tcp[1] - fkAct.tcp[1], fkCmd.tcp[2] - fkAct.tcp[2]);
+      const currents = s.actQ.map((a, i) => +(0.12 + (s.stallJ2 && i === 1 ? 2.85 : Math.abs(s.cmdQ[i] - a) * 0.14)).toFixed(2));
+      const snap = hydrateSnapshot({
+        mode: 'browser-3d-sim',
+        state: s.state,
+        status_message: s.status,
+        cycle_running: s.cycleRunning,
+        current_retries: s.retries,
+        cycles_completed: s.cyclesCompleted,
+        cycles_failed: s.cyclesFailed,
+        auto_level_wrist: s.autoLevel,
+        discrepancy_flag: resMm > 12,
+        residual_mm: +resMm.toFixed(2),
+        cmd_joints_deg: s.cmdQ,
+        act_joints_deg: s.actQ,
+        cmd_tcp_mm: fkCmd.tcp.map(v => +v.toFixed(1)),
+        act_tcp_mm: fkAct.tcp.map(v => +v.toFixed(1)),
+        cmd_chain: fkCmd.chain,
+        act_chain: fkAct.chain,
+        servo_currents_a: currents,
+        magnet_on: s.magnetOn,
+        magnet_current_a: s.magnetOn ? 0.56 : 0.0,
+        magnet_temp_c: s.magnetOn ? 29.8 : 26.2,
+        pick_sensor_detected: !s.partAttached && Math.hypot(s.partXYZ[0] - s.config.task.pick_xyz_mm[0], s.partXYZ[1] - s.config.task.pick_xyz_mm[1]) < 15,
+        sim_object: {
+          xyz_mm: s.partXYZ,
+          attached: s.partAttached,
+          inject_pick_drop: s.pickDropFault,
+          inject_stall_joint: s.stallJ2 ? 1 : null,
+        },
+        config: s.config,
+        cycle_records: s.cycleRecords,
+        events: s.events,
+      });
+      updateUI(snap);
+    }
+  }, 40);
+}
+
+function runSimPickAndPlace(count = 1) {
+  const s = browserSim;
+  if (s.cycleRunning || s.state === 'ESTOP' || s.state === 'FAULT') return;
+  let remaining = Math.max(1, count);
+  s.cycleRunning = true;
+
+  function nextCycle() {
+    if (remaining <= 0 || s.state === 'ESTOP' || s.state === 'FAULT') {
+      s.cycleRunning = false;
+      if (s.state !== 'ESTOP' && s.state !== 'FAULT') {
+        s.state = 'HOME';
+        s.status = `Browser Sim ready (${s.cyclesCompleted} cycles placed)`;
+      }
+      return;
+    }
+    remaining--;
+    const t0 = performance.now();
+    const pick = s.config.task.pick_xyz_mm;
+    const place = s.config.task.place_xyz_mm;
+    const carryZ = s.config.task.carry_z_mm;
+    const apPick = solveIK(pick[0], pick[1], pick[2] + 55, -90, s.config);
+    const dnPick = solveIK(pick[0], pick[1], pick[2], -90, s.config);
+    const abPlace = solveIK(place[0], place[1], carryZ, -90, s.config);
+    const dnPlace = solveIK(place[0], place[1], place[2], -90, s.config);
+
+    s.partXYZ = [...pick];
+    s.partAttached = false;
+    s.status = 'Approaching pick station';
+    enqueueSimMove(apPick.joints, 0.7, 'APPROACH_PICK');
+    enqueueSimMove(dnPick.joints, 0.55, 'DESCEND_PICK', () => {
+      s.state = 'MAGNET_ON';
+      s.magnetOn = true;
+      s.partAttached = !s.pickDropFault;
+      s.status = 'Electromagnet energized -> verifying lift';
+    });
+    enqueueSimMove(apPick.joints, 0.55, 'LIFT_AND_VERIFY', () => {
+      if (!s.partAttached) {
+        s.retries++;
+        simLog('WARN', 'Simulated pick drop detected — releasing and counting retry');
+      }
+    });
+    enqueueSimMove(abPlace.joints, 0.85, 'TRANSIT');
+    enqueueSimMove(dnPlace.joints, 0.55, 'LOWER_PLACE', () => {
+      s.state = 'MAGNET_OFF';
+      s.magnetOn = false;
+      s.partAttached = false;
+      s.partXYZ = [place[0], place[1], 10];
+    });
+    enqueueSimMove(s.config.task.home_joints_deg, 0.75, 'RETURN_HOME', () => {
+      s.cyclesCompleted++;
+      const dur = +((performance.now() - t0) / 1000).toFixed(2);
+      s.cycleRecords.unshift({
+        cycle_index: s.cyclesCompleted,
+        started_at: new Date().toTimeString().slice(0, 8),
+        duration_s: dur,
+        outcome: s.pickDropFault ? 'RETRY_SUCCESS' : 'SUCCESS',
+        retries: s.pickDropFault ? 1 : 0,
+        peak_servo_current_a: 0.72,
+        max_twin_residual_mm: 2.1,
+      });
+      simLog('INFO', `Browser Sim Cycle #${s.cyclesCompleted} finished in ${dur}s`);
+      nextCycle();
+    });
+  }
+  nextCycle();
+}
+
+function handleSimAction(action, payload) {
+  const s = browserSim;
+  if (action === 'estop') {
+    s.motionQueue = [];
+    s.cycleRunning = false;
+    s.magnetOn = false;
+    s.partAttached = false;
+    s.state = 'ESTOP';
+    s.status = `E-STOP: ${payload.reason || 'Triggered'}`;
+    simLog('CRITICAL', s.status);
+  } else if (action === 'reset') {
+    s.stallJ2 = false;
+    s.state = 'HOME';
+    s.status = 'Fault cleared in Browser 3D Sim';
+    simLog('INFO', s.status);
+  } else if (action === 'home') {
+    s.motionQueue = [];
+    enqueueSimMove([...s.config.task.home_joints_deg], 0.8, 'RETURN_HOME', () => { s.state = 'HOME'; });
+  } else if (action === 'joints') {
+    const q = [...payload.joints];
+    if (s.autoLevel) q[3] = Math.max(-120, Math.min(90, -90 - q[1] - q[2]));
+    s.motionQueue = [];
+    s.cmdQ = q;
+  } else if (action === 'cartesian') {
+    const sol = solveIK(payload.x, payload.y, payload.z, payload.pitch ?? -90, s.config, s.cmdQ[0]);
+    if (!sol.reachable) { alert(sol.reason); simLog('ERROR', sol.reason); return; }
+    s.motionQueue = [];
+    enqueueSimMove(sol.joints, 0.85, 'HOME');
+    simLog('INFO', `IK planned (${payload.x}, ${payload.y}, ${payload.z}) mm`);
+  } else if (action === 'magnet') {
+    s.magnetOn = !!payload.on;
+    if (!s.magnetOn) s.partAttached = false;
+    simLog('INFO', `Electromagnet -> ${s.magnetOn ? 'ON' : 'OFF'}`);
+  } else if (action === 'cycles_start') {
+    runSimPickAndPlace(payload.count || 1);
+  } else if (action === 'cycles_pause') {
+    s.paused = true;
+    simLog('WARN', 'Simulation paused');
+  } else if (action === 'cycles_resume') {
+    s.paused = false;
+    simLog('INFO', 'Simulation resumed');
+  } else if (action === 'teach') {
+    const fk = computeFK(s.actQ, s.config.geometry);
+    if (payload.station === 'home') s.config.task.home_joints_deg = [...s.actQ];
+    if (payload.station === 'pick') s.config.task.pick_xyz_mm = fk.tcp.slice(0, 3);
+    if (payload.station === 'place') s.config.task.place_xyz_mm = fk.tcp.slice(0, 3);
+    simLog('INFO', `Taught ${payload.station} station`);
+  } else if (action === 'settings') {
+    if ('auto_level_wrist' in payload) s.autoLevel = !!payload.auto_level_wrist;
+    if ('carry_z_mm' in payload) s.config.task.carry_z_mm = +payload.carry_z_mm;
+    if ('profile_type' in payload) s.config.task.profile_type = payload.profile_type;
+  } else if (action === 'sim_control') {
+    if (payload.reset_part) { s.partAttached = false; s.partXYZ = [...s.config.task.pick_xyz_mm]; }
+    if ('inject_pick_drop' in payload) s.pickDropFault = !!payload.inject_pick_drop;
+    if ('inject_stall_joint' in payload) s.stallJ2 = payload.inject_stall_joint !== null;
+  } else if (action === 'diag_i2c') {
+    document.getElementById('lbl-diag').textContent = 'Browser Sim virtual I2C: 0x40 (PCA9685), 0x70 (TCA9548A ch0-3 INA219@0x41 + ch4@0x40)';
+  } else if (action === 'diag_magnet') {
+    s.magnetOn = true;
+    setTimeout(() => { s.magnetOn = false; }, 450);
+  } else if (action === 'diag_servos') {
+    const base = [...s.cmdQ];
+    enqueueSimMove([base[0] + 6, base[1], base[2], base[3]], 0.3, 'HOME');
+    enqueueSimMove(base, 0.3, 'HOME');
+  }
+  return { ok: true };
+}
+
+// =========================================================================
+// 5. UNIFIED COMMAND DISPATCH & MODE SWITCHER
+// =========================================================================
+async function sendAction(action, payload = {}) {
+  if (transport.mode === 'sim') {
+    return handleSimAction(action, payload);
+  }
+  if (transport.mode === 'github') {
+    return sendGitHubCommand(action, payload);
+  }
+  const mapper = ACTION_TO_API[action];
+  if (!mapper) return { ok: false };
+  const [path, body] = mapper(payload);
+  try {
+    const res = await fetch(`${transport.apiBase}${path}`, {
+      method: 'POST',
+      headers: apiHeaders(true),
+      body: JSON.stringify(body),
+    });
+    const d = await res.json();
+    if (!d.ok && d.error) alert(d.error);
+    return d;
+  } catch (err) {
+    console.error(err);
+    return { ok: false, error: err.message };
+  }
+}
+
+function stopConnections() {
+  if (transport.es) { transport.es.close(); transport.es = null; }
+  if (transport.pollTimer) { clearInterval(transport.pollTimer); transport.pollTimer = null; }
+}
+
+function connectDirectStream() {
+  stopConnections();
+  const base = transport.apiBase;
+  document.getElementById('lbl-link-detail').textContent = `Direct API: ${base || window.location.origin}`;
+  try {
+    const es = new EventSource(`${base}/api/events`);
+    transport.es = es;
+    es.onmessage = ev => {
+      try { updateUI(JSON.parse(ev.data)); } catch (e) {}
+    };
+    es.onerror = () => {
+      document.getElementById('dot-conn').className = 'dot warn';
+      document.getElementById('lbl-mode').textContent = 'POLLING';
+      es.close();
+      transport.es = null;
+      if (!transport.pollTimer && transport.mode === 'direct') {
+        transport.pollTimer = setInterval(async () => {
+          try {
+            const r = await fetch(`${base}/api/state`, { cache: 'no-store' });
+            if (r.ok) updateUI(await r.json());
+          } catch (e) {
+            document.getElementById('dot-conn').className = 'dot err';
+            document.getElementById('lbl-mode').textContent = 'DISCONNECTED';
+          }
+        }, 250);
+      }
+    };
+  } catch (e) {
+    document.getElementById('lbl-mode').textContent = 'DISCONNECTED';
+  }
+}
+
+function setTransportMode(mode) {
+  transport.mode = mode;
+  localStorage.setItem('gravity_mode', mode);
+  ['direct', 'github', 'sim'].forEach(m => {
+    document.getElementById(`tab-${m}`).classList.toggle('active', m === mode);
+  });
+  document.getElementById('cfg-direct').classList.toggle('hidden', mode !== 'direct');
+  document.getElementById('cfg-github').classList.toggle('hidden', mode !== 'github');
+
+  stopConnections();
+  if (mode === 'direct') {
+    connectDirectStream();
+  } else if (mode === 'github') {
+    document.getElementById('lbl-link-detail').textContent =
+      transport.ghRepo ? `Connecting GH Relay: ${transport.ghRepo}...` : 'Enter owner/repo and GitHub PAT';
+    pollGitHubState();
+    transport.pollTimer = setInterval(pollGitHubState, 2500);
+  } else {
+    document.getElementById('lbl-link-detail').textContent = 'Standalone Browser 3D Digital Twin (No backend required)';
+    startSimLoop();
+  }
+}
+
+function applyDirectConfig() {
+  transport.apiBase = document.getElementById('inp-api-url').value.trim().replace(/\/$/, '');
+  transport.apiToken = document.getElementById('inp-api-token').value.trim();
+  localStorage.setItem('gravity_api_url', transport.apiBase);
+  localStorage.setItem('gravity_api_token', transport.apiToken);
+  setTransportMode('direct');
+}
+
+function applyGitHubConfig() {
+  transport.ghRepo = document.getElementById('inp-gh-repo').value.trim();
+  transport.ghBranch = document.getElementById('inp-gh-branch').value.trim() || 'main';
+  transport.ghToken = document.getElementById('inp-gh-token').value.trim();
+  transport.ghCmdSha = null;
+  localStorage.setItem('gravity_gh_repo', transport.ghRepo);
+  localStorage.setItem('gravity_gh_branch', transport.ghBranch);
+  localStorage.setItem('gravity_gh_token', transport.ghToken);
+  setTransportMode('github');
+}
+
+function clearGitHubToken() {
+  transport.ghToken = '';
+  document.getElementById('inp-gh-token').value = '';
+  localStorage.removeItem('gravity_gh_token');
+}
+
+// =========================================================================
+// 6. UI CONTROLS, 2D FALLBACK CANVAS & WAVEFORM
+// =========================================================================
+function buildStaticControls(snap) {
+  const jc = document.getElementById('joints-container');
+  if (jc.children.length === 0) {
+    snap.config.joints.forEach((j, idx) => {
+      const div = document.createElement('div');
+      div.className = 'joint-row';
+      div.innerHTML = `
+        <div class="joint-head">
+          <span><b>${j.label}</b> <span class="muted">[${j.min_deg}°..${j.max_deg}°]</span></span>
+          <span class="mono">Cmd: <b id="jcmd-${idx}">0.0</b>° | Act: <b id="jact-${idx}">0.0</b>°</span>
+        </div>
+        <div class="slider-wrap">
+          <button onclick="stepJoint(${idx}, -5)">-5°</button>
+          <button onclick="stepJoint(${idx}, -1)">-1°</button>
+          <input id="jslid-${idx}" type="range" min="${j.min_deg}" max="${j.max_deg}" step="0.5" value="${snap.cmd_joints_deg[idx]}"
+                 onmousedown="draggingSlider=true" ontouchstart="draggingSlider=true"
+                 onmouseup="draggingSlider=false" ontouchend="draggingSlider=false"
+                 oninput="sendSlider(${idx}, this.value)">
+          <button onclick="stepJoint(${idx}, 1)">+1°</button>
+          <button onclick="stepJoint(${idx}, 5)">+5°</button>
+        </div>`;
+      jc.appendChild(div);
+    });
+  }
+
+  const cc = document.getElementById('currents-container');
+  if (cc.children.length === 0) {
+    for (let i = 0; i < 4; i++) {
+      const b = document.createElement('div');
+      b.className = 'stat-box';
+      b.innerHTML = `
+        <div class="lbl">J${i+1} Servo Current</div>
+        <div class="val" id="ival-${i}">0.00 A</div>
+        <div class="bar-track"><div id="ibar-${i}" class="bar-fill" style="width:0%"></div></div>`;
+      cc.appendChild(b);
+    }
+  }
+}
+
+function stepJoint(idx, delta) {
+  if (!latestSnap) return;
+  const q = [...latestSnap.cmd_joints_deg];
+  q[idx] += delta;
+  sendAction('joints', { joints: q, smooth: transport.mode === 'github' });
+}
+
+function sendSlider(idx, val) {
+  if (!latestSnap) return;
+  const q = [...latestSnap.cmd_joints_deg];
+  q[idx] = parseFloat(val);
+  document.getElementById(`jcmd-${idx}`).textContent = q[idx].toFixed(1);
+  if (transport.mode === 'github') {
+    clearTimeout(transport.sliderDebounce);
+    transport.sliderDebounce = setTimeout(() => sendAction('joints', { joints: q, smooth: true }), 400);
+  } else {
+    sendAction('joints', { joints: q, smooth: false });
+  }
+}
+
+function moveIK() {
+  sendAction('cartesian', {
+    x: parseFloat(document.getElementById('ik-x').value),
+    y: parseFloat(document.getElementById('ik-y').value),
+    z: parseFloat(document.getElementById('ik-z').value),
+    pitch: parseFloat(document.getElementById('ik-p').value),
+    linear: document.getElementById('chk-linear').checked,
+  });
+}
+
+function presetMove(kind) {
+  if (!latestSnap) return;
+  let x = 91.92, y = -91.92, z = 10;
+  if (kind === 'pick') [x, y, z] = latestSnap.config.task.pick_xyz_mm;
+  else if (kind === 'place') [x, y, z] = latestSnap.config.task.place_xyz_mm;
+  else if (kind === 'gazebo_pick') { x = -160; y = -60; z = 20; }
+  document.getElementById('ik-x').value = x;
+  document.getElementById('ik-y').value = y;
+  document.getElementById('ik-z').value = z;
+  moveIK();
+}
+
+function toggleSimFlag(flag) {
+  if (!latestSnap || !latestSnap.sim_object) return;
+  sendAction('sim_control', { [flag]: !latestSnap.sim_object[flag] });
+}
+
+function toggleStallJ2() {
+  if (!latestSnap || !latestSnap.sim_object) return;
+  const cur = latestSnap.sim_object.inject_stall_joint;
+  sendAction('sim_control', { inject_stall_joint: cur === 1 ? null : 1 });
+}
+
+async function scanI2C() {
+  const d = await sendAction('diag_i2c');
+  if (d && d.ok && d.scan) {
+    document.getElementById('lbl-diag').textContent = JSON.stringify(d.scan);
+  }
+}
+
+function applyStations() {
+  sendAction('settings', { carry_z_mm: parseFloat(document.getElementById('set-carry').value) });
+}
+
+function exportCsv(ev) {
+  ev.preventDefault();
+  if (transport.mode === 'direct') {
+    window.open(`${transport.apiBase}/api/export_csv`, '_blank');
+    return;
+  }
+  const rows = ['cycle_index,started_at,duration_s,outcome,retries,peak_servo_current_a,max_twin_residual_mm'];
+  (latestSnap?.cycle_records || []).forEach(r => {
+    rows.push(`${r.cycle_index},${r.started_at},${r.duration_s},${r.outcome},${r.retries},${r.peak_servo_current_a},${r.max_twin_residual_mm}`);
+  });
+  const blob = new Blob([rows.join('\n') + '\n'], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'gravity_cycles.csv';
+  a.click();
+}
+
+function draw2DTwin(snap) {
+  const cv = document.getElementById('twinCanvas');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const midX = W * 0.52;
+  ctx.strokeStyle = 'rgba(96,165,250,0.22)';
+  ctx.beginPath(); ctx.moveTo(midX, 10); ctx.lineTo(midX, H - 10); ctx.stroke();
+
+  const ox = midX * 0.25, oz = H - 36, sc = 0.72;
+  ctx.fillStyle = '#0f2447'; ctx.fillRect(14, oz, midX - 28, 6);
+  const boxR = Math.hypot(snap.config.task.place_xyz_mm[0], snap.config.task.place_xyz_mm[1]);
+  ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2;
+  ctx.strokeRect(ox + (boxR - 25) * sc, oz - 50 * sc, 50 * sc, 50 * sc);
+
+  const chain2Side = ch => ch.map(p => [ox + Math.hypot(p[0], p[1]) * sc, oz - p[2] * sc]);
+  const cmdSide = chain2Side(snap.cmd_chain);
+  const actSide = chain2Side(snap.act_chain);
+
+  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); cmdSide.forEach((pt, i) => i === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])); ctx.stroke(); ctx.restore();
+
+  ctx.strokeStyle = snap.discrepancy_flag ? '#ef4444' : '#f4c430'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); actSide.forEach((pt, i) => i === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])); ctx.stroke();
+  actSide.forEach(pt => { ctx.fillStyle = '#e9f1ff'; ctx.beginPath(); ctx.arc(pt[0], pt[1], 4, 0, Math.PI * 2); ctx.fill(); });
+
+  const cx = midX + (W - midX) * 0.5, cy = H * 0.52, scXY = 0.48;
+  const reachMax = snap.config.geometry.a2_upper_arm_mm + snap.config.geometry.a3_forearm_mm;
+  ctx.strokeStyle = 'rgba(56,189,248,0.18)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, reachMax * scXY, 0, Math.PI * 2); ctx.stroke();
+  const [px, py] = snap.config.task.pick_xyz_mm;
+  const [bx, by] = snap.config.task.place_xyz_mm;
+  ctx.strokeStyle = '#f4c430'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx + px * scXY, cy - py * scXY, 12, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#a78bfa'; ctx.strokeRect(cx + bx * scXY - 13, cy - by * scXY - 13, 26, 26);
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  snap.act_chain.forEach((p, i) => {
+    const x = cx + p[0] * scXY, y = cy - p[1] * scXY;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+function drawTwin(snap) {
+  if (twin3DState.ready && !force2DView) {
+    update3DTwin(snap);
+  } else {
+    draw2DTwin(snap);
+  }
+}
+
+function drawWave(currents, magI) {
+  currentWave.push([...currents, magI]);
+  if (currentWave.length > 90) currentWave.shift();
+  const cv = document.getElementById('waveCanvas');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const colors = ['#38bdf8', '#f4c430', '#10b981', '#a78bfa', '#ef4444'];
+  const maxA = 3.6;
+  const warnY = H - (3.1 / maxA) * (H - 12) - 6;
+  ctx.strokeStyle = 'rgba(239,68,68,0.4)'; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(0, warnY); ctx.lineTo(W, warnY); ctx.stroke();
+  ctx.setLineDash([]);
+  for (let ch = 0; ch < 5; ch++) {
+    ctx.strokeStyle = colors[ch]; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    currentWave.forEach((pt, idx) => {
+      const x = (idx / Math.max(1, currentWave.length - 1)) * (W - 8) + 4;
+      const y = H - (Math.min(maxA, pt[ch] || 0) / maxA) * (H - 12) - 6;
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+}
+
+document.getElementById('twinCanvas').addEventListener('click', ev => {
+  const rect = ev.target.getBoundingClientRect();
+  const xPx = ((ev.clientX - rect.left) * ev.target.width) / rect.width;
+  const yPx = ((ev.clientY - rect.top) * ev.target.height) / rect.height;
+  const midX = ev.target.width * 0.52;
+  if (xPx <= midX) return;
+  const cx = midX + (ev.target.width - midX) * 0.5, cy = ev.target.height * 0.52, scXY = 0.48;
+  document.getElementById('ik-x').value = ((xPx - cx) / scXY).toFixed(1);
+  document.getElementById('ik-y').value = ((cy - yPx) / scXY).toFixed(1);
+});
+
+function updateUI(snap) {
+  latestSnap = snap;
+  buildStaticControls(snap);
+
+  document.getElementById('dot-conn').className = 'dot ok';
+  document.getElementById('lbl-mode').textContent = (snap.mode || transport.mode).toUpperCase();
+  document.getElementById('lbl-state').textContent = snap.state;
+  const isErr = snap.state === 'ESTOP' || snap.state === 'FAULT';
+  document.getElementById('dot-state').className = 'dot ' + (isErr ? 'err' : (snap.cycle_running ? 'warn' : 'ok'));
+
+  document.getElementById('lbl-res').textContent = Number(snap.residual_mm || 0).toFixed(1);
+  document.getElementById('dot-twin').className = 'dot ' + (snap.discrepancy_flag ? 'err' : 'ok');
+  document.getElementById('lbl-tcp').textContent =
+    `TCP: (${snap.act_tcp_mm[0]}, ${snap.act_tcp_mm[1]}, ${snap.act_tcp_mm[2]}) mm · Pitch ${snap.act_tcp_mm[3]}°`;
+  document.getElementById('lbl-status').textContent = snap.status_message;
+  document.getElementById('lbl-done').textContent = snap.cycles_completed;
+  document.getElementById('lbl-fail').textContent = snap.cycles_failed;
+  document.getElementById('lbl-retry').textContent = snap.current_retries;
+  document.getElementById('chk-autolevel').checked = snap.auto_level_wrist;
+
+  document.querySelectorAll('.fsm-step').forEach(el => {
+    const st = el.getAttribute('data-st');
+    el.className = 'fsm-step' + (snap.state === st ? ' active' : '') + (isErr && st === 'HOME' ? ' fault' : '');
+  });
+
+  for (let i = 0; i < 4; i++) {
+    document.getElementById(`jcmd-${i}`).textContent = Number(snap.cmd_joints_deg[i]).toFixed(1);
+    document.getElementById(`jact-${i}`).textContent = Number(snap.act_joints_deg[i]).toFixed(1);
+    if (!draggingSlider) {
+      document.getElementById(`jslid-${i}`).value = snap.cmd_joints_deg[i];
+    }
+    const cur = snap.servo_currents_a[i] || 0;
+    document.getElementById(`ival-${i}`).textContent = cur.toFixed(2) + ' A';
+    const pct = Math.min(100, (cur / 3.5) * 100);
+    const bar = document.getElementById(`ibar-${i}`);
+    bar.style.width = pct.toFixed(0) + '%';
+    bar.className = 'bar-fill' + (cur > 2.8 ? ' danger' : (cur > 1.8 ? ' warn' : ''));
+  }
+
+  document.getElementById('lbl-rails').textContent = `${snap.servo_bus_voltage_v}V Servo | ${snap.magnet_bus_voltage_v}V Mag`;
+  const pd = document.getElementById('lbl-pick-det');
+  pd.textContent = snap.pick_sensor_detected ? 'METAL DETECTED' : 'CLEAR';
+  pd.style.color = snap.pick_sensor_detected ? '#10b981' : '#8ea4c8';
+
+  const md = document.getElementById('lbl-mag-det');
+  md.textContent = `${snap.magnet_on ? 'ON' : 'OFF'} · ${Number(snap.magnet_current_a).toFixed(2)} A · ${snap.magnet_temp_c}°C`;
+  md.style.color = snap.magnet_on ? '#38bdf8' : '#8ea4c8';
+
+  document.getElementById('sim-controls').style.display = (snap.sim_object || transport.mode === 'sim') ? 'flex' : 'none';
+
+  document.getElementById('tbody-cycles').innerHTML = (snap.cycle_records || []).map(r => {
+    const cls = r.outcome === 'SUCCESS' ? 'ok' : (r.outcome === 'RETRY_SUCCESS' ? 'warn' : 'err');
+    return `<tr>
+      <td>${r.cycle_index}</td><td>${r.started_at}</td><td>${r.duration_s}s</td>
+      <td><span class="badge ${cls}">${r.outcome}</span></td>
+      <td>${r.retries}</td><td>${r.peak_servo_current_a}</td><td>${r.max_twin_residual_mm}mm</td>
+      <td><button onclick="sendAction('cycles_replay',{cycle_index:${r.cycle_index}})">Replay</button></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('tbody-events').innerHTML = (snap.events || []).map(e => {
+    const cls = e.level === 'ERROR' || e.level === 'CRITICAL' ? 'err' : (e.level === 'WARN' ? 'warn' : 'ok');
+    return `<tr><td style="width:65px;">${e.time}</td><td style="width:60px;"><span class="badge ${cls}">${e.level}</span></td><td>${e.message}</td></tr>`;
+  }).join('');
+
+  drawTwin(snap);
+  drawWave(snap.servo_currents_a, snap.magnet_current_a);
+}
+
+// =========================================================================
+// 7. BOOTSTRAP: Auto-detect Local Python Server vs GitHub Pages vs Repo URL
+// =========================================================================
+(async function bootstrap() {
+  init3DURDF();
+
+  const qs = new URLSearchParams(window.location.search);
+  const apiParam = qs.get('api') || localStorage.getItem('gravity_api_url') || '';
+  const ghRepoParam = qs.get('repo') || localStorage.getItem('gravity_gh_repo') || '';
+
+  // Infer owner/repo if hosted on *.github.io/<repo>/
+  let inferredRepo = ghRepoParam;
+  if (!inferredRepo && window.location.hostname.endsWith('.github.io')) {
+    const owner = window.location.hostname.split('.')[0];
+    const seg = window.location.pathname.split('/').filter(Boolean)[0];
+    if (owner && seg) inferredRepo = `${owner}/${seg}`;
+  }
+
+  document.getElementById('inp-api-url').value = apiParam;
+  document.getElementById('inp-api-token').value = transport.apiToken;
+  document.getElementById('inp-gh-repo').value = inferredRepo;
+  document.getElementById('inp-gh-branch').value = transport.ghBranch;
+  document.getElementById('inp-gh-token').value = transport.ghToken;
+  transport.ghRepo = inferredRepo;
+
+  const explicitMode = qs.get('mode');
+  if (explicitMode === 'github' || explicitMode === 'direct' || explicitMode === 'sim') {
+    if (explicitMode === 'direct') transport.apiBase = apiParam.replace(/\/$/, '');
+    setTransportMode(explicitMode);
+    return;
+  }
+
+  if (apiParam) {
+    transport.apiBase = apiParam.replace(/\/$/, '');
+    setTransportMode('direct');
+    return;
+  }
+
+  // Probe same-origin /api/health when served by dashboard_server.py
+  if (window.location.protocol.startsWith('http') && !window.location.hostname.endsWith('.github.io')) {
+    try {
+      const r = await fetch('/api/health', { cache: 'no-store' });
+      if (r.ok) {
+        const h = await r.json();
+        if (h && h.service === 'gravity-4dof-dashboard') {
+          transport.apiBase = '';
+          setTransportMode('direct');
+          return;
+        }
+      }
+    } catch (e) {}
+  }
+
+  // GitHub Pages with saved PAT/repo -> GitHub Bridge, else immediate Browser 3D Twin Simulator
+  if (inferredRepo && transport.ghToken) {
+    setTransportMode('github');
+  } else {
+    setTransportMode('sim');
+  }
+})();
+</script>
+</body>
+</html>

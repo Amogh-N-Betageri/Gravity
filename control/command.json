@@ -1,0 +1,7 @@
+{
+  "command_id": "init-0000",
+  "issued_at": "2026-12-01T00:00:00Z",
+  "action": "noop",
+  "payload": {},
+  "source": "repo-init"
+}

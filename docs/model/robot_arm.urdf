@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<robot name="gravity_4dof_arm">
+
+  <!-- World Fixed Link -->
+  <link name="world"/>
+
+  <joint name="world_fixed" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- 1. BASE LINK (Electronics box at -X back, turret mount at X=0, working side +X) -->
+  <link name="base_link">
+    <inertial>
+      <origin xyz="-0.060 0.0 0.027" rpy="0 0 0"/>
+      <mass value="0.700"/>
+      <inertia ixx="7.62e-04" ixy="0.0" ixz="0.0" iyy="3.00e-03" iyz="0.0" izz="3.41e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/base_link.stl"/>
+      </geometry>
+      <material name="dark_grey">
+        <color rgba="0.2 0.2 0.22 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.06 0 0.024" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.210 0.095 0.048"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Joint 1: Base to Turret (Base Yaw about +Z) -->
+  <joint name="joint1" type="revolute">
+    <parent link="base_link"/>
+    <child link="turret_link"/>
+    <origin xyz="0.0 0.0 0.0480" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.1416" upper="3.1416" effort="10.0" velocity="3.0"/>
+    <dynamics damping="0.1" friction="0.02"/>
+  </joint>
+
+  <!-- 2. TURRET LINK -->
+  <link name="turret_link">
+    <inertial>
+      <origin xyz="0.0 0.0 0.022" rpy="0 0 0"/>
+      <mass value="0.350"/>
+      <inertia ixx="3.23e-04" ixy="0.0" ixz="0.0" iyy="3.23e-04" iyz="0.0" izz="4.72e-04"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/turret_link.stl"/>
+      </geometry>
+      <material name="orange">
+        <color rgba="0.95 0.55 0.12 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.018" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.042" length="0.032"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Joint 2: Turret to Link 1 (Shoulder Pitch about -Y: +angle pitches UP) -->
+  <joint name="joint2" type="revolute">
+    <parent link="turret_link"/>
+    <child link="link1"/>
+    <origin xyz="0.0 0.0 0.0335" rpy="0 0 0"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="-0.35" upper="2.0944" effort="15.0" velocity="3.0"/>
+    <dynamics damping="0.1" friction="0.02"/>
+  </joint>
+
+  <!-- 3. LINK 1 (Upper Arm, L1 = 120.01 mm along +X) -->
+  <link name="link1">
+    <inertial>
+      <origin xyz="0.060 0.0 0.0" rpy="0 0 0"/>
+      <mass value="0.280"/>
+      <inertia ixx="3.55e-04" ixy="0.0" ixz="0.0" iyy="7.41e-04" iyz="0.0" izz="6.26e-04"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link1.stl"/>
+      </geometry>
+      <material name="light_grey">
+        <color rgba="0.82 0.82 0.85 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.060 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.080 0.045 0.030"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Joint 3: Link 1 to Link 2 (Elbow Pitch about -Y: -angle bends DOWN) -->
+  <joint name="joint3" type="revolute">
+    <parent link="link1"/>
+    <child link="link2"/>
+    <origin xyz="0.120007 0.0 0.0" rpy="0 0 0"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="-2.3562" upper="1.5708" effort="15.0" velocity="3.0"/>
+    <dynamics damping="0.1" friction="0.02"/>
+  </joint>
+
+  <!-- 4. LINK 2 (Forearm, L2 = 131.08 mm along +X, elbow arch in +Z) -->
+  <link name="link2">
+    <inertial>
+      <origin xyz="0.065 0.0 0.015" rpy="0 0 0"/>
+      <mass value="0.180"/>
+      <inertia ixx="4.04e-04" ixy="0.0" ixz="0.0" iyy="5.99e-04" iyz="0.0" izz="3.15e-04"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link2.stl"/>
+      </geometry>
+      <material name="orange">
+        <color rgba="0.95 0.55 0.12 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.065 0 0.015" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.085 0.040 0.032"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Joint 4: Link 2 to Tool (Wrist Pitch about -Y: -angle tilts DOWN) -->
+  <joint name="joint4" type="revolute">
+    <parent link="link2"/>
+    <child link="tool_link"/>
+    <origin xyz="0.131081 0.0 0.0" rpy="0 0 0"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="-2.0944" upper="1.5708" effort="5.0" velocity="3.5"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+
+  <!-- 5. TOOL LINK (Electromagnet End-Effector, L3 = 44.44 mm along +X) -->
+  <link name="tool_link">
+    <inertial>
+      <origin xyz="0.022 0.0 0.0" rpy="0 0 0"/>
+      <mass value="0.120"/>
+      <inertia ixx="1.12e-04" ixy="0.0" ixz="0.0" iyy="7.56e-05" iyz="0.0" izz="1.19e-04"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/tool_link.stl"/>
+      </geometry>
+      <material name="metal">
+        <color rgba="0.35 0.35 0.40 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.032 0 0" rpy="0 1.5708 0"/>
+      <geometry>
+        <cylinder radius="0.016" length="0.022"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- TCP End-Effector Fixed Joint (Electromagnet Face at +44.44 mm along +X) -->
+  <link name="tcp_link"/>
+  <joint name="tcp_joint" type="fixed">
+    <parent link="tool_link"/>
+    <child link="tcp_link"/>
+    <origin xyz="0.044440 0.0 0.0" rpy="0 0 0"/>
+  </joint>
+
+</robot>

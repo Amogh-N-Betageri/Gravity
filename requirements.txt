@@ -1,0 +1,6 @@
+# Core controller & web dashboard use Python 3.10+ standard library only (zero required packages).
+# Optional packages for running on physical Raspberry Pi 5 hardware:
+smbus2>=0.4.3
+lgpio>=0.2.2.0
+# Optional dev testing:
+pytest>=7.0
