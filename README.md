@@ -8,7 +8,6 @@ Control software, hardware drivers, 10-state autonomous pick-and-place FSM, subs
 
 ### Launch Web Dashboard (Simulation / Digital Twin Mode — works on any PC)
 ```bash
-cd /home/amogh/college/Mini/programing
 python3 dashboard_server.py --sim --port 8090
 ```
 Open <http://localhost:8090> in your browser.

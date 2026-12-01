@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_DIR="/home/amogh/college/Mini/programing"
+APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PORT="8090"
 MODE_FLAG="--sim"
 if [[ "${1:-}" == "--hw" ]]; then
