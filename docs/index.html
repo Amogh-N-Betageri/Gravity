@@ -276,7 +276,7 @@
   <section class="panel">
     <div class="panel-title">
       <span>3D URDF Digital Twin (robot_arm.urdf + 5 STL Links)</span>
-      <span class="muted" id="lbl-tcp">TCP: (109.7, 0.0, 52.7) mm</span>
+      <span class="muted" id="lbl-tcp" style="font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;">TCP: (109.7, 0.0, 52.7) mm</span>
     </div>
 
     <div class="twin-wrap">
@@ -1752,6 +1752,14 @@ document.getElementById('twinCanvas').addEventListener('click', ev => {
   document.getElementById('ik-y').value = ((cy - yPx) / scXY).toFixed(1);
 });
 
+let lastCyclesHtml = '';
+let lastEventsHtml = '';
+
+function fmt1(v) {
+  const n = Number(v || 0);
+  return (Math.abs(n) < 0.05 ? 0 : n).toFixed(1);
+}
+
 function updateUI(snap) {
   latestSnap = snap;
   buildStaticControls(snap);
@@ -1762,10 +1770,10 @@ function updateUI(snap) {
   const isErr = snap.state === 'ESTOP' || snap.state === 'FAULT';
   document.getElementById('dot-state').className = 'dot ' + (isErr ? 'err' : (snap.cycle_running ? 'warn' : 'ok'));
 
-  document.getElementById('lbl-res').textContent = Number(snap.residual_mm || 0).toFixed(1);
+  document.getElementById('lbl-res').textContent = fmt1(snap.residual_mm);
   document.getElementById('dot-twin').className = 'dot ' + (snap.discrepancy_flag ? 'err' : 'ok');
   document.getElementById('lbl-tcp').textContent =
-    `TCP: (${snap.act_tcp_mm[0]}, ${snap.act_tcp_mm[1]}, ${snap.act_tcp_mm[2]}) mm · Pitch ${snap.act_tcp_mm[3]}°`;
+    `TCP: (${fmt1(snap.act_tcp_mm[0])}, ${fmt1(snap.act_tcp_mm[1])}, ${fmt1(snap.act_tcp_mm[2])}) mm · Pitch ${fmt1(snap.act_tcp_mm[3])}°`;
   document.getElementById('lbl-status').textContent = snap.status_message;
   document.getElementById('lbl-done').textContent = snap.cycles_completed;
   document.getElementById('lbl-fail').textContent = snap.cycles_failed;
@@ -1802,7 +1810,7 @@ function updateUI(snap) {
 
   document.getElementById('sim-controls').style.display = (snap.sim_object || transport.mode === 'sim') ? 'flex' : 'none';
 
-  document.getElementById('tbody-cycles').innerHTML = (snap.cycle_records || []).map(r => {
+  const cyclesHtml = (snap.cycle_records || []).map(r => {
     const cls = r.outcome === 'SUCCESS' ? 'ok' : (r.outcome === 'RETRY_SUCCESS' ? 'warn' : 'err');
     return `<tr>
       <td>${r.cycle_index}</td><td>${r.started_at}</td><td>${r.duration_s}s</td>
@@ -1811,11 +1819,19 @@ function updateUI(snap) {
       <td><button onclick="sendAction('cycles_replay',{cycle_index:${r.cycle_index}})">Replay</button></td>
     </tr>`;
   }).join('');
+  if (cyclesHtml !== lastCyclesHtml) {
+    lastCyclesHtml = cyclesHtml;
+    document.getElementById('tbody-cycles').innerHTML = cyclesHtml;
+  }
 
-  document.getElementById('tbody-events').innerHTML = (snap.events || []).map(e => {
+  const eventsHtml = (snap.events || []).map(e => {
     const cls = e.level === 'ERROR' || e.level === 'CRITICAL' ? 'err' : (e.level === 'WARN' ? 'warn' : 'ok');
     return `<tr><td style="width:65px;">${e.time}</td><td style="width:60px;"><span class="badge ${cls}">${e.level}</span></td><td>${e.message}</td></tr>`;
   }).join('');
+  if (eventsHtml !== lastEventsHtml) {
+    lastEventsHtml = eventsHtml;
+    document.getElementById('tbody-events').innerHTML = eventsHtml;
+  }
 
   drawTwin(snap);
   drawWave(snap.servo_currents_a, snap.magnet_current_a);
