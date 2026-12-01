@@ -75,6 +75,25 @@ def test_trajectory_scurve_and_speed_limit():
     assert all(abs(a - b) < 1e-3 for a, b in zip(wps[-1], [90.0, 60.0, -90.0, -60.0]))
     assert math.isclose(auto_level_wrist_deg(60.0, -90.0, -90.0), -60.0, abs_tol=1e-6)
 
+    # J1 azimuthal acceleration bound (<= 2.0 rad/s^2 = 114.6 deg/s^2)
+    wps_j1 = plan_joint_trajectory(
+        [-45.0, 100.0, -100.0, -90.0],
+        [45.0, 100.0, -100.0, -90.0],
+        duration_s=1.0,
+        rate_hz=50.0,
+        profile="scurve",
+        max_speed_deg_s=cfg.electronics.servo_max_speed_deg_s,
+        max_accel_deg_s2=[cfg.task.j1_max_accel_deg_s2, None, None, None],
+        cfg=cfg,
+    )
+    # 90 deg at 114.6 deg/s^2 quintic needs >= 2.13 s -> >= 106 steps at 50 Hz
+    assert len(wps_j1) >= 106
+    dt = 1.0 / 50.0
+    j1_vals = [-45.0] + [w[0] for w in wps_j1]
+    j1_vels = [(j1_vals[k + 1] - j1_vals[k]) / dt for k in range(len(j1_vals) - 1)]
+    j1_accs = [abs(j1_vels[k + 1] - j1_vels[k]) / dt for k in range(len(j1_vels) - 1)]
+    assert max(j1_accs) <= 116.0  # Within 1.5% discrete rounding of 114.6 deg/s^2
+
 
 def test_calibration_persistence(tmp_path):
     cal_file = tmp_path / "calibration.json"
@@ -94,6 +113,8 @@ def test_autonomous_cycle_success_and_retry_fault():
     # Speed up test timings while preserving all state checks
     cfg.task.move_duration_s = 0.25
     cfg.task.transit_duration_s = 0.30
+    cfg.task.j1_max_accel_deg_s2 = None
+    cfg.task.settling_dwell_s = 0.02
     cfg.task.magnet_engage_settle_s = 0.12
     cfg.task.magnet_release_settle_s = 0.12
     cfg.task.wait_part_poll_s = 0.02

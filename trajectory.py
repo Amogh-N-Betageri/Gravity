@@ -38,11 +38,13 @@ def plan_joint_trajectory(
     rate_hz: float = 50.0,
     profile: str = "scurve",
     max_speed_deg_s: Optional[float] = None,
+    max_accel_deg_s2: Optional[Sequence[Optional[float]]] = None,
     cfg: Optional[GravityConfig] = None,
 ) -> List[List[float]]:
     """Generate joint-space waypoints at rate_hz from start_deg to target_deg.
 
-    Automatically extends duration_s if peak angular velocity would exceed max_speed_deg_s.
+    Automatically extends duration_s if peak angular velocity would exceed
+    max_speed_deg_s or peak angular acceleration would exceed max_accel_deg_s2.
     """
     if len(start_deg) != 4 or len(target_deg) != 4:
         raise ValueError("Joint vectors must have length 4")
@@ -62,6 +64,14 @@ def plan_joint_trajectory(
         peak_factor = 1.875 if profile == "scurve" else (math.pi / 2.0)
         min_duration = (peak_factor * max_delta) / max_speed_deg_s
         eff_duration = max(eff_duration, min_duration)
+
+    if max_accel_deg_s2 is not None:
+        # Peak second derivative of quintic s(tau) is 10/sqrt(3) ≈ 5.7735; cosine is pi^2/2 ≈ 4.9348
+        accel_factor = (10.0 / math.sqrt(3.0)) if profile == "scurve" else (0.5 * math.pi ** 2)
+        for i, limit in enumerate(max_accel_deg_s2):
+            if limit and limit > 0 and abs(deltas[i]) > 1e-6:
+                min_accel_dur = math.sqrt((accel_factor * abs(deltas[i])) / float(limit))
+                eff_duration = max(eff_duration, min_accel_dur)
 
     steps = max(1, int(round(eff_duration * rate_hz)))
     blend = _quintic_s if profile == "scurve" else _cosine_s

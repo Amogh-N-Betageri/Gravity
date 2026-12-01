@@ -72,7 +72,7 @@ Matches `arm_params.m` / `robot_arm.urdf` / `gazebo_arm_app.py`:
 2. `kinematics.py` — 4-DOF analytical FK/IK, workspace/floor safety checks, `PCA9685` 12-bit pulse math, twin TCP residual error.
 3. `trajectory.py` — `50 Hz` quintic S-curve & cosine interpolation with speed clamping and wrist auto-leveling (`-90°`).
 4. `hardware_interface.py` — Raspberry Pi 5 I2C/GPIO backend (`lgpio`/`gpiozero`/`gpiod` + `smbus2`/ioctl) and Digital Twin simulator + optional Gazebo UDP mirror.
-5. `gravity_arm_controller.py` — 10-state pick-and-place FSM with `LJ12A3` attachment verification, `≤3` retries (`FR14`), overcurrent/E-stop protection (`FR15`), CSV logging (`FR24`), and cycle replay (`FR26`).
+5. `gravity_arm_controller.py` — 10-state pick-and-place FSM with `LJ12A3` attachment verification, `≤3` retries (`FR14`), overcurrent/E-stop protection (`FR15`), CSV logging (`FR24`), and cycle replay (`FR26`). See [`docs/CONTROL_ARCHITECTURE.md`](docs/CONTROL_ARCHITECTURE.md) for the FSM flowchart, `50 Hz` / `25 Hz` timing budget, and safety interlocks.
 6. `dashboard_server.py` + `docs/index.html` — CORS-enabled `20 Hz` SSE web server & GitHub Pages 3D URDF Digital Twin dashboard (loads `docs/model/robot_arm.urdf` and 5 STL meshes).
 7. `github_bridge.py` — GitOps relay polling `control/command.json` and pushing `telemetry/state.json` via the GitHub Contents API when college firewalls/NAT block direct tunnels.
 

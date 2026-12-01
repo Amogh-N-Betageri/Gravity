@@ -121,10 +121,14 @@ class TaskStations:
     profile_type: str = "scurve"                # "scurve" (quintic) or "cosine"
     move_duration_s: float = 1.4
     transit_duration_s: float = 2.0
+    j1_max_accel_deg_s2: Optional[float] = 114.6  # 2.0 rad/s^2 cap keeps J1 inertial torque < base friction
+    settling_dwell_s: float = 0.25              # 250 ms post-transit dwell to damp backlash chatter
     magnet_engage_settle_s: float = 0.35        # Flux buildup settle
     magnet_release_settle_s: float = 0.30       # Flyback decay (< 50 ms) + drop settle
     max_pick_retries: int = 3                   # FR14: up to 3 retries then FAULT
     wait_part_poll_s: float = 0.10
+    j2_grip_delta_current_a: float = 0.14       # Calibrated 150 g hover-current delta threshold (FR3)
+    use_j2_load_verify: bool = False            # Enable after empirical calibration on heavy parts
     twin_residual_alarm_mm: float = 5.0         # FR25 / NFR9 threshold
     twin_angle_alarm_deg: float = 3.0
 
